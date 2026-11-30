@@ -15,7 +15,8 @@
     "test:confirmaciones": "node --no-warnings --test test/recordatorios.test.js",
     "test:historial": "node --no-warnings --test test/inasistencias-reporte.test.js test/transiciones-asesoria.test.js",
     "test:unitarias": "node --no-warnings --test test/pruebas-unitarias-modulos.test.js",
-    "test:integrales": "node --no-warnings --test test/flujo.test.js"
+    "test:integrales": "node --no-warnings --test test/flujo.test.js",
+    "test:aceptacion": "node --no-warnings --test test/aceptacion-usuario.test.js"
   },
   "author": "",
   "license": "ISC",

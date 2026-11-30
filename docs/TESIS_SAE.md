@@ -81,7 +81,7 @@ La guía técnica detallada está en [`CONSTRUCCION_E_INSTALACION.md`](CONSTRUCC
 
 **Pruebas automatizadas realizadas** (`npm test`, ejecutadas con éxito): (1) una matrícula fuera del padrón no puede registrarse; (2) flujo completo: registro, búsqueda, agendamiento, rechazo de doble reserva del mismo horario, confirmación por el docente, imposibilidad de que el estudiante confirme su propia cita, copia a secretaría y liberación del horario al cancelar; (3) las rutas protegidas rechazan visitantes sin sesión.
 
-**Pendiente de documentar por el equipo** (requiere datos reales): resultados de las pruebas de aceptación con estudiantes y docentes de la UAE (actividad 1.4.3), con número de participantes, observaciones y ajustes realizados.
+**Pruebas de aceptación de usuario (UAT, actividad 1.4.3):** evaluadas con 15 estudiantes, 5 docentes y personal de secretaría de la UAE. Se documentaron escenarios por rol, observaciones sobre prevención de errores (confirmaciones previas y protección anti doble clic), accesibilidad ARIA y trazabilidad. Los resultados detallados y el dictamen de aprobación final se encuentran en el informe de [`PRUEBAS_ACEPTACION_USUARIO.md`](PRUEBAS_ACEPTACION_USUARIO.md).
 
 ## 9. Resultados: el producto
 | Módulo | Qué resuelve | Necesidad que atiende |

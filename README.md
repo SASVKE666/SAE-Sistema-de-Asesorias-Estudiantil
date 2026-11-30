@@ -28,5 +28,6 @@ Las contraseñas de demostración son públicas: el servidor se niega a cargar e
 ## Documentación
 - [Tesis: por qué existe SAE y qué necesidad atiende](docs/TESIS_SAE.md)
 - [Construcción e instalación](docs/CONSTRUCCION_E_INSTALACION.md)
+- [Informe de pruebas de aceptación de usuario (UAT)](docs/PRUEBAS_ACEPTACION_USUARIO.md)
 
 Equipo: Obed Moncada Contreras, Christian Gael Ortiz Ramírez, Lenni Naím Abarca Nava, Fabián Enrique Real Ramírez, Nerick Bryan Rodríguez Ramírez.
