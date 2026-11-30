@@ -161,7 +161,7 @@ async function mis(){const a=await api('/asesorias');$('#app').innerHTML=`<h2>Hi
 function acciones(x){if(['cancelada','realizada','inasistencia'].includes(x.estado))return'';
   if(U.rol==='docente')return(x.estado==='pendiente'?`<button onclick="estado(${x.id},'confirmada')">Confirmar</button> `:`<button onclick="estado(${x.id},'realizada')">Marcar realizada</button> `+(x.empezo?`<button class="ghost" onclick="estado(${x.id},'inasistencia')" title="El estudiante no se presentó">No asistió</button> `:''))+`<button class="ghost" onclick="estado(${x.id},'cancelada')">Cancelar</button>`;
   return U.rol==='estudiante'?`<button class="ghost" onclick="estado(${x.id},'cancelada')">Cancelar asesoría</button>`:''}
-async function estado(id,e){try{await api('/asesorias/'+id,'PATCH',{estado:e});toast(e==='inasistencia'?'Inasistencia registrada.':'Asesoría '+e+'.');mis()}catch(x){toast(x.message,1)}}
+async function estado(id,e){if(e==='cancelada'&&!confirm('¿Deseas cancelar esta asesoría? El horario volverá a quedar disponible.'))return;if(e==='inasistencia'&&!confirm('¿Registrar que el estudiante no asistió? Esta acción es definitiva.'))return;try{await api('/asesorias/'+id,'PATCH',{estado:e});toast(e==='inasistencia'?'Inasistencia registrada.':'Asesoría '+e+'.');mis()}catch(x){toast(x.message,1)}}
 const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'], DIAS_LARGO=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 async function agenda(){const [hs,ss]=await Promise.all([api('/mis-horarios'),api('/series')]),hoy=new Date().toLocaleDateString('en-CA');
   $('#app').innerHTML=`<h2>Mi disponibilidad</h2>
