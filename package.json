@@ -14,7 +14,8 @@
     "test:agendamiento": "node --no-warnings --test test/horarios-pasados.test.js test/horarios-recurrentes.test.js test/tope-reservas.test.js test/transiciones-asesoria.test.js",
     "test:confirmaciones": "node --no-warnings --test test/recordatorios.test.js",
     "test:historial": "node --no-warnings --test test/inasistencias-reporte.test.js test/transiciones-asesoria.test.js",
-    "test:unitarias": "node --no-warnings --test test/pruebas-unitarias-modulos.test.js"
+    "test:unitarias": "node --no-warnings --test test/pruebas-unitarias-modulos.test.js",
+    "test:integrales": "node --no-warnings --test test/flujo.test.js"
   },
   "author": "",
   "license": "ISC",
