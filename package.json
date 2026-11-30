@@ -8,7 +8,13 @@
     "demo": "node --no-warnings server.js --demo",
     "crear-usuario": "node --no-warnings scripts/crear-usuario.js",
     "cargar-padron": "node --no-warnings scripts/cargar-padron.js",
-    "test": "node --no-warnings --test"
+    "test": "node --no-warnings --test",
+    "test:registro": "node --no-warnings --test test/verificar-correo.test.js test/verificar-correo-sin-smtp.test.js test/sesion-recordar.test.js test/limite-login.test.js test/limite-ip.test.js test/recuperar-password.test.js test/patron-matriculas.test.js",
+    "test:catalogo": "node --no-warnings --test test/panel-administracion.test.js test/qr-docente.test.js",
+    "test:agendamiento": "node --no-warnings --test test/horarios-pasados.test.js test/horarios-recurrentes.test.js test/tope-reservas.test.js test/transiciones-asesoria.test.js",
+    "test:confirmaciones": "node --no-warnings --test test/recordatorios.test.js",
+    "test:historial": "node --no-warnings --test test/inasistencias-reporte.test.js test/transiciones-asesoria.test.js",
+    "test:unitarias": "node --no-warnings --test test/pruebas-unitarias-modulos.test.js"
   },
   "author": "",
   "license": "ISC",
