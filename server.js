@@ -166,7 +166,8 @@ app.post('/api/registro', limite, async (req, res) => {
   const { matricula, email, password } = req.body || {};
   if (!matricula || typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'Completa matrícula, correo y una contraseña de 8+ caracteres.' });
   const p = padronPorMatricula(MAT(matricula));
-  if (!p) return res.status(403).json({ error: 'Matrícula no válida: no aparece en el padrón de la Unidad Académica.' });
+  if (!p) return res.status(403).json({ error: esMatriculaEstudiante(MAT(matricula)) ? 'Matrícula no válida: no aparece en el padrón de la Unidad Académica.'
+    : `Matrícula no válida: la de estudiante es ${MENSAJE_ESTUDIANTE}.` });
   if (cuentaPorMatricula(p.matricula, '1')) return res.status(409).json({ error: 'Esa matrícula ya tiene cuenta.' });
   const correo = String(p.email || email || '').trim().toLowerCase();
   if (!p.email) {
@@ -182,7 +183,8 @@ app.post('/api/registro', limite, async (req, res) => {
 app.post('/api/registro/confirmar', limite, (req, res) => {
   const p = padronPorMatricula(MAT(req.body?.matricula)), matricula = p ? p.matricula : MAT(req.body?.matricula), c = comprobarCodigo('registro', matricula, req.body?.codigo);
   if (c.error) return res.status(c.status).json({ error: c.error });
-  if (!p) return res.status(403).json({ error: 'Matrícula no válida: no aparece en el padrón de la Unidad Académica.' });
+  if (!p) return res.status(403).json({ error: esMatriculaEstudiante(MAT(matricula)) ? 'Matrícula no válida: no aparece en el padrón de la Unidad Académica.'
+    : `Matrícula no válida: la de estudiante es ${MENSAJE_ESTUDIANTE}.` });
   let r; try { r = run("INSERT INTO users(matricula,nombre,email,rol,pass_hash) VALUES(?,?,?,'estudiante',?)", p.matricula, p.nombre, c.correo, c.pass_hash); }
   catch { return res.status(409).json({ error: 'Esa matrícula ya tiene cuenta.' }); }
   run('DELETE FROM codigos WHERE tipo=? AND matricula=?', 'registro', matricula);
@@ -447,7 +449,7 @@ app.get('/api/qr/docentes', auth('docente', 'secretaria'), async (req, res) => {
 // ---- Panel de administración (solo secretaría): docentes, padrón y estudiantes, con bitácora de lo que se hace ----
 const crearUsuario = require('./scripts/crear-usuario');
 const CORREO_OK = c => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c) && c.length <= 120;
-const { esMatricula: CLAVE_OK, MENSAJE_MATRICULA } = require('./matricula');
+const { esMatricula: CLAVE_OK, MENSAJE_MATRICULA, esMatriculaEstudiante, MENSAJE_ESTUDIANTE } = require('./matricula');
 const texto = (v, max) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max + 1) : '';   // +1: si pasa del máximo se detecta y se rechaza
 const auditar = (req, accion, detalle) => run('INSERT INTO auditoria(usuario_id,usuario,accion,detalle) VALUES(?,?,?,?)', req.user.id, `${req.user.nombre} (${req.user.matricula})`, accion, detalle);
 const FILAS_ADMIN = 50;
@@ -536,7 +538,7 @@ const datosPadron = (b, matricula, previo) => {
 };
 app.post('/api/admin/padron', auth('secretaria'), (req, res) => {
   const b = req.body || {}, matricula = texto(b.matricula, 40);
-  if (!CLAVE_OK(matricula)) return res.status(400).json({ error: `La matrícula debe ser ${MENSAJE_MATRICULA}.` });
+  if (!esMatriculaEstudiante(matricula)) return res.status(400).json({ error: `La matrícula de estudiante debe ser ${MENSAJE_ESTUDIANTE}.` });
   if (padronPorMatricula(matricula)) return res.status(409).json({ error: `La matrícula ${matricula} ya está en el padrón.` });
   if (cuentaPorMatricula(matricula, '1')) return res.status(409).json({ error: `${matricula} es la clave de una cuenta existente.` });
   const d = datosPadron(b, matricula); if (d.error) return res.status(400).json({ error: d.error });

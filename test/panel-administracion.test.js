@@ -127,7 +127,7 @@ test('estudiante bloqueado no puede agendar con una sesión anterior', async () 
 test('padrón: alta, duplicados, validaciones y el alumno nuevo ya puede registrarse', async () => {
   const r = await sec.call('/api/admin/padron', 'POST', { matricula: '25200001', nombre: '  Luis   Mora ', email: 'LMORA@uan.edu.mx' }); assert.equal(r.status, 200); assert.deepEqual(r.json.fila, { matricula: '25200001', nombre: 'Luis Mora', email: 'lmora@uan.edu.mx', registrado: 0 });
   const malo = async (b, st, re) => { const x = await sec.call('/api/admin/padron', 'POST', b); assert.equal(x.status, st, JSON.stringify(b)); assert.match(x.json.error, re); };
-  await malo({ matricula: '25200001', nombre: 'Otro' }, 409, /ya está en el padrón/); await malo({ matricula: 'DOC001', nombre: 'Otro' }, 409, /cuenta existente/); await malo({ matricula: '24100001', nombre: 'Otro' }, 409, /ya está en el padrón/);
+  await malo({ matricula: '25200001', nombre: 'Otro' }, 409, /ya está en el padrón/); await malo({ matricula: 'DOC001', nombre: 'Otro' }, 400, /8 dígitos/); await malo({ matricula: '24100001', nombre: 'Otro' }, 409, /ya está en el padrón/);
   await malo({ matricula: 'a b', nombre: 'X' }, 400, /matrícula/); await malo({ matricula: 'ab', nombre: 'X' }, 400, /matrícula/); await malo({ matricula: '25200002', nombre: '' }, 400, /nombre/); await malo({ matricula: '25200002', nombre: 'N'.repeat(121) }, 400, /nombre/);
   await malo({ matricula: '25200002', nombre: 'X', email: 'mal' }, 400, /correo/); await malo({ matricula: '25200002', nombre: 'X', email: 'lmora@uan.edu.mx' }, 400, /ya está en el padrón con la matrícula 25200001/);
   await malo({ matricula: '25200002', nombre: 'X', email: 'ana@uan.edu.mx' }, 400, /ya es de la cuenta 24100001/);

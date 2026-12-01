@@ -7,7 +7,7 @@
 // Si alguna fila tiene un error no se carga NADA y se listan todos los errores con su número de línea. Las matrículas que ya están se actualizan;
 // nunca se borra a nadie del padrón. Usa la base de DB_FILE (o data/sae.db).
 const fs = require('fs');
-const { esMatricula, MENSAJE_MATRICULA } = require('../matricula');
+const { esMatriculaEstudiante, MENSAJE_ESTUDIANTE } = require('../matricula');
 
 const MAX_BYTES = 5 * 1024 * 1024, MAX_FILAS = 50000;
 const quitarAcentos = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -50,7 +50,7 @@ function cargarPadron(db, buffer, { simular = false } = {}) {
   for (const f of filas) {
     const cel = k => (k in idx ? String(f.celdas[idx[k]] ?? '') : '').trim();
     const matricula = cel('matricula'), nombre = cel('nombre').replace(/\s+/g, ' '), correo = cel('correo').toLowerCase(), err = m => errores.push(`Línea ${f.linea}: ${m}`);
-    if (!esMatricula(matricula)) { err(`matrícula no válida "${matricula}" (${MENSAJE_MATRICULA}).`); continue; }
+    if (!esMatriculaEstudiante(matricula)) { err(`matrícula no válida "${matricula}" (debe ser ${MENSAJE_ESTUDIANTE})${/^\d{7}$/.test(matricula) ? '; si la abriste en Excel, revisa que no le haya quitado el 0 inicial' : ''}.`); continue; }
     if (!nombre || nombre.length > 120) { err(`el nombre de ${matricula} está vacío o pasa de 120 caracteres.`); continue; }
     const clave = matricula.toUpperCase();   // «ab123» y «AB123» son la misma matrícula
     if (vistas.has(clave)) { err(`la matrícula ${matricula} ya aparece en la línea ${vistas.get(clave)} (no se distingue entre mayúsculas y minúsculas).`); continue; } vistas.set(clave, f.linea);
