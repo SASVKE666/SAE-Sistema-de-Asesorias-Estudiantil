@@ -59,7 +59,8 @@ const mailer = process.env.SMTP_HOST ? nodemailer.createTransport({ host: proces
   auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } }) : null;
 async function notificar(asesoriaId, destinatarios, asunto, cuerpo) {   // devuelve cuántos envíos FALLARON (sin SMTP no es un fallo: solo queda en la bitácora)
   let fallos = 0;
-  for (const to of destinatarios) {
+  const lista = [...new Set((destinatarios || []).filter(Boolean))];
+  for (const to of lista) {
     let ok = 0;
     try { if (mailer) { await mailer.sendMail({ from: process.env.SMTP_FROM || 'SAE <no-reply@uan.edu.mx>', to, subject: asunto, text: cuerpo }); ok = 1; } }
     catch (e) { fallos++; console.error('Correo falló:', e.message); }
