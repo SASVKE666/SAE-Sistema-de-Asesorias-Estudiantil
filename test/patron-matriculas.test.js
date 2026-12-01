@@ -3,7 +3,7 @@ process.env.DB_FILE = ':memory:'; process.env.MAX_ASESORIAS_ACTIVAS = '50'; dele
 const test = require('node:test'), assert = require('node:assert');
 const { spawnSync } = require('node:child_process'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const correo = require('../pruebas-ayuda/correo')();
-const { MATRICULA_RE, esMatricula } = require('../matricula');
+const { MATRICULA_RE, esMatricula, esMatriculaEstudiante, anioIngreso } = require('../matricula');
 const app = require('../server'); require('../seed')(app.db);
 const cargarPadron = require('../scripts/cargar-padron'), crearUsuario = require('../scripts/crear-usuario');
 const db = app.db; let srv, base;
@@ -17,6 +17,17 @@ test('la regla: 3 a 40 caracteres de letras, números, punto, guion o guion bajo
   for (const ok of ['abc', '24100001', 'DOC001', 'a.b-c_d', 'A'.repeat(40), 'ñ'.length ? 'x1y' : '']) assert.equal(esMatricula(ok), true, ok);
   for (const mal of ['ab', '', 'A'.repeat(41), 'con espacio', ' abc', 'abc ', 'ab\nc', 'año', 'ab@c', "a'b", 'a;b', 'ab/c', '٣٣٣', 'abc​', null, undefined, 123, ['abc']]) assert.equal(esMatricula(mal), false, JSON.stringify(mal));
   assert.equal(MATRICULA_RE.test('abc\n'), false, 'el salto de línea final no se cuela');
+});
+
+test('matrícula de estudiante: 8 dígitos; los 2 primeros son el año de ingreso y no puede ser un año futuro', async () => {
+  assert.equal(anioIngreso('24105425'), 2024); assert.equal(anioIngreso('05123456'), 2005); assert.equal(anioIngreso('2410542'), null); assert.equal(anioIngreso(24105425), null);
+  const dic2026 = new Date(2026, 11, 1);
+  for (const ok of ['24105425', '26000001', '00000001']) assert.equal(esMatriculaEstudiante(ok, dic2026), true, ok);
+  for (const mal of ['27000001', '99999999', '2410542', '241054251', 'DOC001', '2410542a', ' 24105425', '', null, 24105425]) assert.equal(esMatriculaEstudiante(mal, dic2026), false, JSON.stringify(mal));
+  assert.equal(esMatriculaEstudiante('27000001', new Date(2027, 0, 1)), true, 'al llegar el año, la generación nueva ya vale');
+  const r = await cliente().call('/api/registro', 'POST', { matricula: 'abc', email: 'z@uan.edu.mx', password: 'segura1234' });
+  assert.equal(r.status, 403); assert.match(r.json.error, /8 dígitos/, 'al registrarse con otra forma se explica cómo es la matrícula');
+  assert.match((await cliente().call('/api/registro', 'POST', { matricula: '24999998', email: 'z@uan.edu.mx', password: 'segura1234' })).json.error, /no aparece en el padrón/);
 });
 
 test('iniciar sesión con la clave en minúsculas o con espacios alrededor', async () => {
@@ -52,29 +63,27 @@ test('no puede haber dos cuentas ni dos filas de padrón que solo difieran en ma
   assert.throws(() => db.prepare("INSERT INTO padron(matricula,nombre) VALUES('ab-2026.1','X')").run(), /UNIQUE/);
 });
 
-test('panel de administración: alta de docente y de padrón rechazan variantes de mayúsculas y aplican la misma regla', async () => {
+test('panel de administración: el alta de docente rechaza variantes de mayúsculas y el padrón solo acepta matrículas de estudiante', async () => {
   const sec = cliente(); assert.equal((await sec.call('/api/login', 'POST', { matricula: 'sec001', password: 'Secretaria2026' })).status, 200, 'la secretaría entra con minúsculas');
   const doc = b => sec.call('/api/admin/docentes', 'POST', { clave: 'DOC050', nombre: 'Dr. X', email: 'x50@uan.edu.mx', materias: 'M', ...b });
   for (const [b, st, re] of [[{ clave: 'doc001' }, 409, /Ya existe/], [{ clave: '24100001' }, 409, /padrón/], [{ clave: 'ab-2026.1' }, 409, /Ya existe|padrón/], [{ clave: 'a b' }, 400, /espacios/], [{ clave: 'ab' }, 400, /3 a 40/]]) { const r = await doc(b); assert.equal(r.status, st, JSON.stringify(b)); assert.match(r.json.error, re); }
-  const p = b => sec.call('/api/admin/padron', 'POST', { matricula: 'P-001', nombre: 'Pablo', ...b });
-  assert.equal((await p({})).status, 200); for (const m of ['p-001', 'P-001']) assert.equal((await p({ matricula: m })).status, 409, m);
-  assert.equal((await p({ matricula: 'doc001' })).status, 409, 'ni una clave de personal'); assert.equal((await p({ matricula: 'p 002' })).status, 400); assert.match((await p({ matricula: 'p 002' })).json.error, /sin espacios/);
-  assert.equal((await sec.call('/api/admin/padron/p-001', 'PATCH', { nombre: 'Pablo Ruiz' })).json.fila.matricula, 'P-001', 'editar con otra forma encuentra la fila y conserva la forma guardada');
-  assert.equal((await sec.call('/api/admin/padron/p-001', 'DELETE')).status, 200); assert.equal(db.prepare("SELECT COUNT(*) n FROM padron WHERE matricula='P-001'").get().n, 0);
+  const p = b => sec.call('/api/admin/padron', 'POST', { matricula: '25300001', nombre: 'Pablo', ...b });
+  assert.equal((await p({})).status, 200); assert.equal((await p({})).status, 409, 'ya está en el padrón');
+  for (const m of ['doc001', 'P-001', 'p 002', '2530001', '253000011']) { const r = await p({ matricula: m }); assert.equal(r.status, 400, m); assert.match(r.json.error, /8 dígitos.*año de ingreso/, m); }
+  assert.equal((await sec.call('/api/admin/padron/25300001', 'PATCH', { nombre: 'Pablo Ruiz' })).json.fila.nombre, 'Pablo Ruiz');
+  assert.equal((await sec.call('/api/admin/padron/25300001', 'DELETE')).status, 200); assert.equal(db.prepare("SELECT COUNT(*) n FROM padron WHERE matricula='25300001'").get().n, 0);
   assert.equal((await sec.call('/api/admin/padron/ab-2026.1', 'PATCH', { nombre: 'X' })).status, 409, 'con cuenta (aunque la escriban distinto) no se edita');
   const reg = (await sec.call('/api/admin/padron?q=ab-2026')).json.filas[0]; assert.equal(reg.registrado, 1);
 });
 
-test('npm run cargar-padron: filas repetidas en otra capitalización, claves de personal y actualización conservando la forma guardada', () => {
+test('npm run cargar-padron: filas repetidas, claves de personal y actualización de una fila que ya estaba', () => {
   const csv = t => Buffer.from(t, 'utf8');
-  let r = cargarPadron(db, csv('matricula,nombre,correo\nQ-1,Uno,\nq-1,Otra vez,\nDoc003,Chocan,\nsin espacio,X,\nQ 2,Y,\n'), { simular: true });
-  assert.equal(r.errores.length, 4, JSON.stringify(r.errores)); assert.match(r.errores[0], /Línea 3.*línea 2.*mayúsculas/); assert.match(r.errores[1], /clave de una cuenta de docente/); assert.match(r.errores.join('|'), /matrícula no válida "sin espacio".*sin espacios/);
-  crearUsuario(db, { rol: 'docente', matricula: 'prof.luis', nombre: 'Prof. Luis', email: 'pluis@uan.edu.mx', password: 'ClaveLarga-2026', materias: 'M' });
-  r = cargarPadron(db, csv('matricula,nombre,correo\nPROF.LUIS,Alumno,\n'), { simular: true }); assert.match(r.errores[0], /clave de una cuenta de docente/, 'clave de personal en minúsculas vs mayúsculas en el archivo');
-  assert.equal(cargarPadron(db, csv('matricula,nombre,correo\nZ-9,Zeta,\n'), {}).nuevas, 1);
-  r = cargarPadron(db, csv('matricula,nombre,correo\nz-9,Zeta Nueva,\n'), {}); assert.deepEqual([r.nuevas, r.actualizadas], [0, 1], 'es la misma fila');
-  assert.deepEqual({ ...db.prepare("SELECT matricula,nombre FROM padron WHERE matricula='Z-9' COLLATE NOCASE").get() }, { matricula: 'Z-9', nombre: 'Zeta Nueva' }); assert.equal(db.prepare("SELECT COUNT(*) n FROM padron WHERE matricula LIKE 'z-9'").get().n, 1);
-  r = cargarPadron(db, csv('matricula,nombre,correo\nab-2026.1,Luz Mena,\n'), { simular: true }); assert.equal(r.conCuenta, 1, 'detecta la cuenta aunque cambie la capitalización');
+  crearUsuario(db, { rol: 'docente', matricula: '23999999', nombre: 'Prof. Num', email: 'pnum@uan.edu.mx', password: 'ClaveLarga-2026', materias: 'M' });   // clave de personal con forma de matrícula
+  let r = cargarPadron(db, csv('matricula,nombre,correo\n25300010,Uno,\n25300010,Otra vez,\n23999999,Chocan,\nsin espacio,X,\nQ 2,Y,\n'), { simular: true });
+  assert.equal(r.errores.length, 4, JSON.stringify(r.errores)); assert.match(r.errores[0], /Línea 3.*línea 2/); assert.match(r.errores[1], /clave de una cuenta de docente/); assert.match(r.errores.join('|'), /matrícula no válida "sin espacio"/);
+  assert.equal(cargarPadron(db, csv('matricula,nombre,correo\n25300020,Zeta,\n'), {}).nuevas, 1);
+  r = cargarPadron(db, csv('matricula,nombre,correo\n25300020,Zeta Nueva,\n'), {}); assert.deepEqual([r.nuevas, r.actualizadas], [0, 1], 'es la misma fila');
+  assert.deepEqual({ ...db.prepare("SELECT matricula,nombre FROM padron WHERE matricula='25300020'").get() }, { matricula: '25300020', nombre: 'Zeta Nueva' });
 });
 
 test('npm run crear-usuario valida la clave y no duplica en otra capitalización', () => {

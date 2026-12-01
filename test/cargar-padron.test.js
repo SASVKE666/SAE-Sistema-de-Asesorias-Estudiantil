@@ -22,13 +22,13 @@ test('separador punto y coma (Excel en español) y tabulador; comillas con comas
 });
 
 test('si hay errores no se carga NADA y se listan todos con su línea', () => {
-  db.prepare("INSERT INTO users(matricula,nombre,email,rol,pass_hash) VALUES('DOC001','Doc','doc@uan.edu.mx','docente','x')").run();
+  db.prepare("INSERT INTO users(matricula,nombre,email,rol,pass_hash) VALUES('24100008','Doc','doc@uan.edu.mx','docente','x')").run();   // un docente cuya clave parece matrícula
   const r = cargar(db, csv([ 'matricula,nombre,correo', '24100001,Ana,ana@uan.edu.mx', 'ab,Corta,c@uan.edu.mx', '24100003,,s@uan.edu.mx', '24100001,Repetida,r@uan.edu.mx',
-    '24100005,Mal Correo,sin-arroba', '24100006,Mismo Correo,ana@uan.edu.mx', '24100007,Del Docente,doc@uan.edu.mx', 'DOC001,Es Docente,otro@uan.edu.mx', '24100009,Con Espacio y símbolos,x@uan.edu.mx', '24100 010,Espacio,y@uan.edu.mx' ].join('\n')));
+    '24100005,Mal Correo,sin-arroba', '24100006,Mismo Correo,ana@uan.edu.mx', '24100007,Del Docente,doc@uan.edu.mx', '24100008,Es Docente,otro@uan.edu.mx', '24100009,Con Espacio y símbolos,x@uan.edu.mx', '24100 010,Espacio,y@uan.edu.mx' ].join('\n')));
   assert.equal(padron().length, 0, 'la fila válida de la línea 2 tampoco se cargó');
   const t = r.errores.join('\n'); assert.equal(r.errores.length, 8);
   for (const l of [3, 4, 5, 6, 7, 8, 9, 11]) assert.match(t, new RegExp(`Línea ${l}:`), 'línea ' + l);
-  assert.match(t, /ya aparece en la línea 2/); assert.match(t, /ya está en la línea 2/); assert.match(t, /ya es de la cuenta DOC001/); assert.match(t, /clave de una cuenta de docente/);
+  assert.match(t, /ya aparece en la línea 2/); assert.match(t, /ya está en la línea 2/); assert.match(t, /ya es de la cuenta 24100008/); assert.match(t, /clave de una cuenta de docente/);
 });
 
 test('actualiza las que ya están, cuenta las sin cambios, no borra a nadie y un correo vacío no borra el que había', () => {
@@ -84,3 +84,12 @@ test('línea de comandos: carga, simula, y falla con mensajes claros', () => {
     r = cli(f('no-existe.csv')); assert.equal(r.status, 1); assert.match(r.stderr, /no existe/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('solo matrículas de estudiante: 8 dígitos y los 2 primeros son el año de ingreso (no puede ser un año que no ha llegado)', () => {
+  const futuro = String((new Date().getFullYear() + 1) % 100).padStart(2, '0') + '100001';
+  const r = cargar(db, csv(['matricula,nombre,correo', 'DOC777,Clave De Docente,', 'ab-2026.1,Con Letras,', '2410542,Siete Digitos,', '241054251,Nueve Digitos,', futuro + ',Del Futuro,'].join('\n')), { simular: true });
+  assert.equal(r.errores.length, 5, r.errores.join('\n')); for (const l of [2, 3, 4, 5, 6]) assert.match(r.errores.join('\n'), new RegExp(`Línea ${l}: matrícula no válida`));
+  assert.match(r.errores[2], /quitado el 0 inicial/, 'con 7 dígitos sugiere revisar el cero que quita Excel');
+  assert.equal(cargar(db, csv('matricula,nombre,correo\n24105425,Alumna Nueva,\n'), { simular: true }).errores.length, 0, 'el ejemplo 24105425 es válido');
+});
+
