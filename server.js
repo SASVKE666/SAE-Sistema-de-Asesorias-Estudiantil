@@ -81,11 +81,11 @@ const MAT = v => typeof v === 'string' || typeof v === 'number' ? String(v).trim
 const cuentaPorMatricula = (m, cols = '*') => m ? one(`SELECT ${cols} FROM users WHERE matricula=? COLLATE NOCASE`, m) : null;
 const padronPorMatricula = m => m ? one('SELECT * FROM padron WHERE matricula=? COLLATE NOCASE', m) : null;
 const huella = (tipo, matricula, codigo) => crypto.createHmac('sha256', SECRET).update(`${tipo}|${matricula}|${codigo}`).digest('hex');
-const iguales = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
-const enmascarar = c => `${c[0]}***${c.slice(c.lastIndexOf('@'))}`;
+const iguales = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const enmascarar = c => typeof c === 'string' && c.includes('@') ? `${c[0]}***${c.slice(c.lastIndexOf('@'))}` : '';
 // Dominios de correo aceptados cuando el padrón no trae el correo de la matrícula (DOMINIOS_CORREO="uan.edu.mx,otro.mx"; "*" acepta cualquiera, no recomendado).
 const dominiosCorreo = () => (process.env.DOMINIOS_CORREO || 'uan.edu.mx').split(',').map(d => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean);
-const dominioPermitido = c => { const l = dominiosCorreo(); if (l.includes('*')) return true; const d = c.slice(c.lastIndexOf('@') + 1); return l.some(x => d === x || d.endsWith('.' + x)); };
+const dominioPermitido = c => { if (typeof c !== 'string' || !c.includes('@')) return false; const l = dominiosCorreo(); if (l.includes('*')) return true; const d = c.slice(c.lastIndexOf('@') + 1).toLowerCase(); return l.some(x => d === x || d.endsWith('.' + x)); };
 // Crea (o reemplaza) el código de ese tipo y matrícula respetando las esperas y topes. Devuelve { codigo } o { status, error }.
 function emitirCodigo(tipo, matricula, correo, passHash) {
   const ahora = Date.now(); run('DELETE FROM codigos WHERE expira < ? AND ventana < ?', ahora, ahora - VENTANA_ENVIOS);
@@ -578,4 +578,10 @@ if (require.main === module) {
   app.listen(PORT, () => console.log(`SAE en ${BASE}`));
   if (horasRecordatorio()) { const tic = () => revisarRecordatorios().catch(e => console.error('Recordatorios:', e.message)); setTimeout(tic, 10e3); setInterval(tic, 5 * 60e3); console.log(`Recordatorios de asesoría: ${horasRecordatorio()} h antes.`); }
 }
-app.db = db; module.exports = app;
+app.db = db;
+app._internos = {
+  secretoUsable, secretoFuerte, ahoraLocal, yaPaso, huella, iguales, enmascarar,
+  dominioPermitido, sign, verify, diasRecordar, versionPass, periodoReporte,
+  TRANSICIONES, horasRecordatorio, minutosHasta
+};
+module.exports = app;
