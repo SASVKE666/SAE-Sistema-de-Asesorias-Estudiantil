@@ -20,6 +20,7 @@ Solo para probar en desarrollo. Solo se cargan si la base **no tiene usuarios**:
 |---|---|---|
 | Secretaría | 1 cuenta | `SEC001` · contraseña `Secretaria2026` |
 | Docentes | 3 cuentas | `DOC001` (Dr. Héctor Salazar), `DOC002` (Mtra. Patricia Lugo), `DOC003` (Dr. Ramón Villaseñor) · contraseña `Docente2026` |
+| Estudiantes con cuenta | 3 cuentas | `24105425` (Valeria Gómez Ibarra), `23104118` (Luis Fernando Castañeda Ruiz), `25100733` (Karen Itzel Morales Díaz) · contraseña `Estudiante2026`. Se agregan también a una base de demostración que ya existía |
 | Estudiantes | 3 matrículas en el padrón, **sin cuenta** | `24100001`, `24100002`, `24100003`: se crean con «Soy estudiante y no tengo cuenta». Sin SMTP, el código de verificación sale en la consola del servidor |
 | Horarios | 70 libres | Los próximos 14 días, de lunes a viernes: 20 de `DOC001`, 30 de `DOC002` y 20 de `DOC003` |
 

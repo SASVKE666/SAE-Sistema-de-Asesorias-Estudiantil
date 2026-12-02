@@ -16,3 +16,21 @@ module.exports = db => {
   });
   console.log('Base inicializada con datos de demostración.');
 };
+
+// Cuentas de ESTUDIANTE listas para entrar (solo demostración, contraseña Estudiante2026). Van aparte de los datos de arriba
+// para que las pruebas que registran a 24100001-24100003 no cambien, y se agregan también a una base de demostración que ya
+// existía: si la matrícula ya tiene cuenta, no se toca.
+const ESTUDIANTES_DEMO = [['24105425', 'Valeria Gómez Ibarra', 'valeria.gomez@uan.edu.mx'], ['23104118', 'Luis Fernando Castañeda Ruiz', 'luis.castaneda@uan.edu.mx'],
+  ['25100733', 'Karen Itzel Morales Díaz', 'karen.morales@uan.edu.mx']];
+module.exports.ESTUDIANTES_DEMO = ESTUDIANTES_DEMO;
+module.exports.estudiantes = db => {
+  let nuevas = 0; const hash = bcrypt.hashSync('Estudiante2026', 10);
+  for (const [m, n, e] of ESTUDIANTES_DEMO) {
+    db.prepare('INSERT OR IGNORE INTO padron(matricula,nombre,email) VALUES(?,?,?)').run(m, n, e);
+    if (db.prepare('SELECT 1 FROM users WHERE matricula=? COLLATE NOCASE OR email=? COLLATE NOCASE').get(m, e)) continue;
+    db.prepare("INSERT INTO users(matricula,nombre,email,rol,pass_hash) VALUES(?,?,?,'estudiante',?)").run(m, n, e, hash); nuevas++;
+  }
+  if (nuevas) console.log(`Cuentas de estudiante de demostración: ${nuevas} (contraseña Estudiante2026).`);
+  return nuevas;
+};
+

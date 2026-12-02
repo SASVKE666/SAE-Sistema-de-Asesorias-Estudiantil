@@ -575,7 +575,7 @@ if (require.main === module) {
   // Los datos de demostración (seed.js) traen usuarios con contraseñas conocidas: SOLO se cargan si se piden (npm run demo / SEED_DEMO=1) y nunca en producción.
   const demo = process.argv.includes('--demo') || /^(1|true|si|sí)$/i.test(process.env.SEED_DEMO || '');
   if (demo && process.env.NODE_ENV === 'production') { console.error('Error: los datos de demostración no se cargan con NODE_ENV=production (traen contraseñas conocidas).'); process.exit(1); }
-  if (demo) require('./seed')(db);
+  if (demo) { require('./seed')(db); require('./seed').estudiantes(db); }
   else if (!db.prepare('SELECT COUNT(*) n FROM users').get().n) console.log('Aviso: la base no tiene usuarios. Para probar con datos de demostración: npm run demo. Para crear la cuenta de la secretaría: npm run crear-usuario (ver docs).');
   app.listen(PORT, () => console.log(`SAE en ${BASE}`));
   if (horasRecordatorio()) { const tic = () => revisarRecordatorios().catch(e => console.error('Recordatorios:', e.message)); setTimeout(tic, 10e3); setInterval(tic, 5 * 60e3); console.log(`Recordatorios de asesoría: ${horasRecordatorio()} h antes.`); }
