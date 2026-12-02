@@ -15,19 +15,20 @@
 h1,h2,h3{font-family:inherit;font-weight:600;margin:0 0 .45em;line-height:1.2;letter-spacing:-.015em;color:var(--navy)}
 @media(prefers-color-scheme:dark){h1,h2,h3{color:var(--ink)}}
 h2{font-size:1.6rem}h3{font-size:1.2rem}
-header{background:linear-gradient(90deg,#2272b8 0%,#17578e 55%,#0e4069 100%);color:#fff;padding:.7rem 1.6rem;min-height:84px;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;box-shadow:0 2px 14px rgba(10,20,40,.25)}
-header .logo{display:block;flex:none;margin-right:1.4rem}header .logo img{display:block;height:58px;width:auto}
+header{background:linear-gradient(90deg,#2272b8 0%,#17578e 55%,#0e4069 100%);color:#fff;padding:.4rem 1.6rem;min-height:64px;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;box-shadow:0 2px 14px rgba(10,20,40,.25)}
+header .logo{display:block;flex:none;margin-right:1.4rem}header .logo img{display:block;height:48px;width:auto}
 nav{display:flex;gap:.3rem;flex-wrap:wrap;flex:1}nav a{color:#fff;padding:.45rem .9rem;border-radius:0;text-decoration:none;font-size:.97rem;border-bottom:3px solid transparent;transition:border-color .15s,background .15s}
 nav a.on{border-bottom-color:#fff;font-weight:600}nav a:hover{background:rgba(255,255,255,.12)}
 #who{font-size:.9rem;display:flex;gap:.6rem;align-items:center}#who button{padding:.3rem .7rem;font-size:.85rem}
 main{flex:1 0 auto;width:100%;max-width:1140px;margin:0 auto;padding:2rem 1.6rem 3.5rem}
 /* Banner con foto de la Unidad Académica, como en uae.uan.mx */
-.banner{position:relative;min-height:360px;display:flex;flex-direction:column;justify-content:flex-start;padding:2.6rem 3.8vw 3.4rem;background:#17578e url(img/banner-economia.jpg) center/cover no-repeat;color:#fff}
-.banner.int{min-height:210px;background-image:url(img/banner-campus.jpg);padding-top:2rem}
+.banner{position:relative;min-height:240px;display:flex;flex-direction:column;justify-content:flex-start;padding:1.8rem 3.8vw 2.6rem;background:#17578e url(img/banner-economia.jpg) center/cover no-repeat;color:#fff}
+.banner.int{min-height:130px;background-image:url(img/banner-campus.jpg);padding:1.1rem 3.8vw 1.8rem}
+.banner.int .bt{font-size:clamp(1.4rem,3.2vw,2.3rem)}.banner.int .bs{font-size:clamp(.9rem,1.5vw,1.1rem);margin-top:.3rem}
 .banner .bt{margin:0;font-size:clamp(1.7rem,4.4vw,3.1rem);font-weight:600;text-transform:uppercase;letter-spacing:.04em;line-height:1.1;text-shadow:0 2px 6px rgba(0,0,0,.65),0 0 2px rgba(0,0,0,.6)}
 .banner .bs{margin:.5rem 0 0;font-size:clamp(1rem,2vw,1.35rem);font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 2px 6px rgba(0,0,0,.7)}
-.banner::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(1140px,100%);height:14px;background:#0e3f67}
-@media(max-width:560px){.banner{min-height:220px;padding:1.6rem 1.1rem 2.4rem}.banner.int{min-height:140px}}
+.banner::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(1140px,100%);height:10px;background:#0e3f67}
+@media(max-width:560px){.banner{min-height:150px;padding:1.2rem 1.1rem 1.8rem}.banner.int{min-height:100px;padding:.9rem 1.1rem 1.4rem}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1.15rem;margin-bottom:.9rem;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s}
 .grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .grid>.card:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(18,41,77,.13)}
@@ -90,7 +91,7 @@ footer img{height:64px;width:auto;flex:none}footer p{margin:.1rem 0}footer a{col
 
 @media(max-width:560px){header{gap:.6rem;position:static;padding:.7rem 1.1rem}nav{flex:1 1 100%;order:3}#who{width:100%;justify-content:space-between}}
 </style></head><body>
-<header><a class="logo" href="#catalogo"><img src="img/uan-blanco.png" width="129" height="58" alt="Universidad Autónoma de Nayarit · SAE"></a><nav id="nav" aria-label="Principal"></nav><span id="who" class="mut" style="color:#e6eef8"></span></header>
+<header><a class="logo" href="https://www.uan.edu.mx/" target="_blank" rel="noopener" title="Universidad Autónoma de Nayarit (abre en otra pestaña)"><img src="img/uan-blanco.png" width="107" height="48" alt="Universidad Autónoma de Nayarit"></a><nav id="nav" aria-label="Principal"></nav><span id="who" class="mut" style="color:#e6eef8"></span></header>
 <div class="banner" id="banner"><p class="bt">Unidad Académica de Economía</p><p class="bs">Sistema de Asesorías Estudiantil</p></div>
 <main id="app" aria-live="polite"></main>
 <footer><div class="pie"><div><h4>"Por lo nuestro a lo universal"</h4><div class="dir"><img src="img/uan-escudo-blanco.png" width="80" height="80" alt=""><div><p>Ciudad de la Cultura "Amado Nervo"</p><p>Tepic, Nayarit. México. C.P. 63000</p><p>Tel: (311) 211 8800</p><p>Universidad Autónoma de Nayarit</p></div></div></div><div><h4>Unidad Académica de Economía</h4><p><a href="https://uae.uan.mx/" rel="noopener">https://uae.uan.mx</a></p><p><a href="https://www.uan.edu.mx/" rel="noopener">https://www.uan.edu.mx</a></p></div><div><h4>Sistema de Asesorías Estudiantil</h4><p>Agenda tus asesorías con los docentes de la Unidad Académica de Economía.</p><p>#OrgullosamenteUAE</p></div></div></footer><div id="toast" role="status"></div>
