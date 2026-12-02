@@ -1,30 +1,38 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SAE · Sistema de Asesorías Estudiantil</title>
+<title>SAE · Sistema de Asesorías Estudiantil · UAE-UAN</title>
+<link rel="icon" type="image/png" href="favicon.png"><meta name="theme-color" content="#0f2d6e">
 <style>
-:root{--navy:#12294d;--navy2:#1d3f6e;--gold:#d8a31a;--gold2:#f0c046;--bg:#f4f6fa;--ink:#1b2433;--mut:#5b6679;--ok:#1f7a4d;--bad:#b3261e;--line:#dfe4ec;--card:#fff;--shadow:0 1px 2px rgba(18,41,77,.06),0 6px 20px rgba(18,41,77,.07);--r:14px}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--ink:#e8ecf3;--mut:#9aa6ba;--line:#26324a;--card:#141e33;--navy:#0a1428;--navy2:#13264a;--shadow:0 6px 24px rgba(0,0,0,.35)}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0 0 .45em;line-height:1.2;letter-spacing:-.01em}
+/* Identidad UAN / UAE: azul institucional de la UAN, azul y naranja del escudo de la Unidad Académica de Economía */
+:root{--navy:#0f2d6e;--navy2:#1c55a5;--teal:#006898;--gold:#f5a623;--gold2:#f8b84a;--bg:#f4f6fa;--ink:#1b2433;--mut:#5b6679;--ok:#1f7a4d;--bad:#b3261e;--line:#dfe4ec;--card:#fff;--shadow:0 1px 2px rgba(18,41,77,.06),0 6px 20px rgba(18,41,77,.07);--r:14px}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--ink:#e8ecf3;--mut:#9aa6ba;--line:#26324a;--card:#141e33;--navy:#0a1838;--navy2:#123a73;--shadow:0 6px 24px rgba(0,0,0,.35)}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-weight:700;margin:0 0 .45em;line-height:1.2;letter-spacing:-.015em;color:var(--navy)}
+@media(prefers-color-scheme:dark){h1,h2,h3{color:var(--ink)}}
 h2{font-size:1.6rem}h3{font-size:1.2rem}
-header{background:linear-gradient(100deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;padding:.75rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;box-shadow:0 2px 14px rgba(10,20,40,.25)}
-header b{font-family:Georgia,serif;font-size:1.25rem;letter-spacing:.04em;border-left:4px solid var(--gold);padding-left:.7rem}
+.franja{background:#fff;border-bottom:4px solid var(--gold);padding:.55rem 1.2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.franja img{display:block;height:56px;width:auto;max-width:100%}
+.franja .sist{font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--navy2);text-align:right;line-height:1.35}
+@media(max-width:560px){.franja{justify-content:center}.franja img{height:44px}.franja .sist{display:none}}
+header{background:var(--navy);border-bottom:3px solid var(--navy2);color:#fff;padding:.75rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;box-shadow:0 2px 14px rgba(10,20,40,.25)}
+header b{font-size:1.15rem;font-weight:800;letter-spacing:.08em;border-left:4px solid var(--gold);padding-left:.7rem}
 nav{display:flex;gap:.3rem;flex-wrap:wrap;flex:1}nav a{color:#c9d5ea;padding:.4rem .8rem;border-radius:999px;text-decoration:none;font-size:.95rem;transition:background .15s,color .15s}
-nav a.on{background:var(--gold);color:#1b1500;font-weight:600}nav a:hover{background:rgba(255,255,255,.14);color:#fff}
+nav a.on{background:var(--gold);color:#1b1200;font-weight:700}nav a:hover{background:rgba(255,255,255,.14);color:#fff}
 #who{font-size:.9rem;display:flex;gap:.6rem;align-items:center}#who button{padding:.3rem .7rem;font-size:.85rem}
-main{max-width:1040px;margin:0 auto;padding:1.6rem 1.1rem 3.5rem}
+main{flex:1 0 auto;width:100%;max-width:1040px;margin:0 auto;padding:1.6rem 1.1rem 3.5rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1.15rem;margin-bottom:.9rem;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s}
 .grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .grid>.card:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(18,41,77,.13)}
 button,.btn{font:inherit;background:var(--navy);color:#fff;border:0;border-radius:9px;padding:.55rem 1rem;cursor:pointer;font-weight:500;transition:transform .08s,filter .15s}
 button:hover{filter:brightness(1.12)}button:active{transform:scale(.98)}
-button.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1b1500;font-weight:700;box-shadow:0 3px 10px rgba(216,163,26,.35)}
+button.gold{background:var(--gold);color:#1b1200;font-weight:700;box-shadow:0 3px 10px rgba(245,166,35,.35)}
 button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--navy2);outline-offset:2px}
+@media(prefers-color-scheme:dark){:focus-visible{outline-color:var(--gold)!important}}
 input,select,textarea{font:inherit;width:100%;padding:.6rem .75rem;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);margin:.25rem 0 .9rem;transition:border-color .15s,box-shadow .15s}
-input:focus,textarea:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(216,163,26,.2);outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--navy2);box-shadow:0 0 0 3px rgba(28,85,165,.2);outline:none}
 label{font-size:.88rem;color:var(--mut);font-weight:500}
-.av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--navy2),var(--navy));color:var(--gold2);display:grid;place-items:center;font:700 1.15rem Georgia;flex:none;box-shadow:inset 0 0 0 2px rgba(216,163,26,.4)}
+.av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--navy2),var(--navy));color:var(--gold2);display:grid;place-items:center;font:700 1.1rem/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.02em;flex:none;box-shadow:inset 0 0 0 2px rgba(245,166,35,.45)}
 .row{display:flex;gap:.85rem;align-items:center}.mut{color:var(--mut);font-size:.9rem}
 .tag{font-size:.8rem;font-weight:600;padding:.15rem .65rem;border-radius:99px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap}
 .tag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -33,15 +41,15 @@ label{font-size:.88rem;color:var(--mut);font-weight:500}
 .slots{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0 1rem}
 .slots button{background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:.92rem;padding:.45rem .8rem;box-shadow:none}
 .slots button:hover{border-color:var(--gold);filter:none}
-.slots button.sel{background:var(--gold);border-color:var(--gold);color:#1b1500;font-weight:700}
+.slots button.sel{background:var(--gold);border-color:var(--gold);color:#1b1200;font-weight:700}
 .hero{display:grid;gap:2rem;grid-template-columns:1.15fr 1fr;align-items:center;padding:2.2rem 0 1rem;position:relative}
 @media(max-width:720px){.hero{grid-template-columns:1fr}}
-.hero h1{font-size:clamp(2.1rem,5.5vw,3.4rem);color:var(--navy)}
+.hero h1{font-size:clamp(2.1rem,5.5vw,3.3rem);color:var(--navy);letter-spacing:-.025em}
 @media(prefers-color-scheme:dark){.hero h1{color:var(--ink)}}
 .hero p{font-size:1.08rem;color:var(--mut);max-width:34rem}
-.hero .kicker{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8a5a00;background:#fff3cf;padding:.3rem .7rem;border-radius:99px;margin-bottom:1rem}
-@media(prefers-color-scheme:dark){.hero .kicker{color:var(--gold2);background:#2a2411}}
-.hero form{padding:1.6rem;border-top:4px solid var(--gold)}
+.hero .kicker{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:var(--navy2);padding:.3rem .75rem;border-radius:4px;margin-bottom:1rem;border-left:4px solid var(--gold)}
+
+.hero form{padding:1.6rem;border-top:5px solid var(--navy2);box-shadow:inset 0 5px 0 -1px var(--gold),var(--shadow)}
 .hero form h2{font-size:1.4rem}
 .hero form button{width:100%;margin-top:.4rem;padding:.7rem}
 .hero form p{margin:1rem 0 0}
@@ -52,7 +60,7 @@ main>p.mut{margin-top:-.4rem}
 pre{font:.88rem/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);border-radius:8px;padding:.7rem .8rem;margin:.5rem 0 0 !important}
 a{color:var(--navy)}@media(prefers-color-scheme:dark){a{color:var(--gold2)}}
 .qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1rem}.qrcard{text-align:center}.qrcard img{width:100%;max-width:260px;height:auto;background:#fff;border-radius:8px}
-@media print{header,#toast,.noprint{display:none!important}body{background:#fff;color:#000}.qrs{display:block}.qrcard{break-inside:avoid;page-break-after:always;box-shadow:none;border:2px solid #000;color:#000;background:#fff;padding:2rem;margin:0 auto;max-width:15cm}.qrcard img{max-width:11cm}.qrcard h3{font-size:1.6rem}.qrcard .mut{color:#333}}
+@media print{header,.franja,footer,#toast,.noprint{display:none!important}body{background:#fff;color:#000}.qrs{display:block}.qrcard{break-inside:avoid;page-break-after:always;box-shadow:none;border:2px solid #000;color:#000;background:#fff;padding:2rem;margin:0 auto;max-width:15cm}.qrcard img{max-width:11cm}.qrcard h3{font-size:1.6rem}.qrcard .mut{color:#333}}
 #det{margin-top:.4rem}
 #det .card{border-top:4px solid var(--gold)}
 #det h3{margin-bottom:.6rem}
@@ -67,10 +75,16 @@ img[alt^="Código"]{border-radius:12px;border:1px solid var(--line);padding:6px;
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.6rem 1rem}
 .pw{display:flex;gap:.4rem;align-items:flex-start}.pw input{flex:1 1 0;width:100%;min-width:0}.pw .ver{flex:none;width:auto;margin:.25rem 0 .9rem;padding:.6rem .8rem;white-space:nowrap}
 .chk{display:flex;align-items:center;gap:.55rem;margin:.1rem 0 .3rem;font-weight:400;cursor:pointer}.chk input{width:auto;margin:0;flex:none}
+footer{background:var(--navy);color:#c9d5ea;font-size:.88rem;border-top:4px solid var(--gold)}
+footer .pie{max-width:1040px;margin:0 auto;padding:1.4rem 1.1rem;display:flex;gap:1.2rem 2rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
+footer img{height:58px;width:auto;flex:none}footer p{margin:.15rem 0}footer a{color:#fff}
+footer .lema{font-size:1.15rem;font-weight:700;font-style:italic;color:#fff;letter-spacing:.02em}
 @media(max-width:560px){header{gap:.6rem}nav{flex:1 1 100%;order:3}#who{width:100%;justify-content:space-between}}
 </style></head><body>
+<div class="franja"><img src="img/logos-uan-uae.png" width="320" height="64" alt="Universidad Autónoma de Nayarit · Unidad Académica de Economía"><span class="sist" aria-hidden="true">Sistema de Asesorías<br>Estudiantil</span></div>
 <header><b>SAE</b><nav id="nav" aria-label="Principal"></nav><span id="who" class="mut" style="color:#cfd8e8"></span></header>
-<main id="app" aria-live="polite"></main><div id="toast" role="status"></div>
+<main id="app" aria-live="polite"></main>
+<footer><div class="pie"><div><p class="lema">«Por lo nuestro a lo universal»</p><p>Unidad Académica de Economía · Universidad Autónoma de Nayarit</p><p>Ciudad de la Cultura «Amado Nervo», Tepic, Nayarit, C.P. 63000</p><p><a href="https://uae.uan.mx/" rel="noopener">uae.uan.mx</a> · <a href="https://www.uan.edu.mx/" rel="noopener">uan.edu.mx</a> · #OrgullosamenteUAE</p></div><img src="img/escudo-uae.png" width="58" height="58" alt=""></div></footer><div id="toast" role="status"></div>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let U=null, sel=null;
@@ -88,7 +102,7 @@ const rutas={
   bitacora:{roles:['secretaria'],t:'Notificaciones'},
   qr:{roles:['estudiante','docente','secretaria'],t:'Código QR'}};
 async function init(){U=(await api('/me')).user;nav()}
-function nav(){const r=location.hash.slice(1)||'catalogo',dm=/^docente\/(\d{1,9})$/.exec(r);$('#who').innerHTML=U?`${esc(U.nombre)} (${U.rol}) <button class="ghost" style="color:#fff;border-color:#4a5d82" onclick="salir()">Salir</button>`:'';
+function nav(){const r=location.hash.slice(1)||'catalogo',dm=/^docente\/(\d{1,9})$/.exec(r);$('#who').innerHTML=U?`${esc(U.nombre)} (${U.rol}) <button class="ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" onclick="salir()">Salir</button>`:'';
   $('#nav').innerHTML=U?Object.entries(rutas).filter(([k,v])=>v.roles.includes(U.rol)).map(([k,v])=>`<a href="#${k}" class="${k===r?'on':''}">${v.t}</a>`).join(''):'';
   if(!U)return login();if(dm)return docente(+dm[1]);if(rutas[r]&&!rutas[r].roles.includes(U.rol))return catalogo();({catalogo,mis,agenda,reporte,admin,bitacora,qr}[r]||catalogo)()}
 addEventListener('hashchange',nav);
