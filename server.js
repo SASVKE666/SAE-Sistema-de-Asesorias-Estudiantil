@@ -572,9 +572,14 @@ if (require.main === module) {
   } else if (!secretoUsable(process.env.SESSION_SECRET)) console.log('Aviso: SESSION_SECRET no está definido (o es el de ejemplo): se usa un secreto temporal y las sesiones se cierran al reiniciar.');
   if (process.env.NODE_ENV === 'production' && /^https?:\/\/(localhost|127\.)/.test(BASE)) console.error('Aviso: BASE_URL no está configurada (vale ' + BASE + '). Los códigos QR y los enlaces apuntarían a tu propia computadora; define BASE_URL con la dirección pública (https://...).');
   if (process.env.NODE_ENV === 'production' && !mailer) console.error('Aviso: no hay SMTP configurado (SMTP_HOST). Sin correo nadie podrá registrarse: el código de verificación se envía por correo.');
-  // Los datos de demostración (seed.js) traen usuarios con contraseñas conocidas: SOLO se cargan si se piden (npm run demo / SEED_DEMO=1) y nunca en producción.
+  // Los datos de demostración (seed.js) SOLO se cargan si se piden (npm run demo / SEED_DEMO=1), y en producción nunca con las contraseñas públicas.
   const demo = process.argv.includes('--demo') || /^(1|true|si|sí)$/i.test(process.env.SEED_DEMO || '');
-  if (demo && process.env.NODE_ENV === 'production') { console.error('Error: los datos de demostración no se cargan con NODE_ENV=production (traen contraseñas conocidas).'); process.exit(1); }
+  // Demostración en línea: con NODE_ENV=production solo se cargan si cada contraseña es privada (variable propia, 10+ caracteres, ninguna pública).
+  if (demo && process.env.NODE_ENV === 'production') {
+    const { VARIABLE, PASS_PUBLICAS } = require('./seed'), publicas = Object.values(PASS_PUBLICAS);
+    const malas = Object.values(VARIABLE).filter(k => { const v = process.env[k] || ''; return v.length < 10 || publicas.includes(v); });
+    if (malas.length) { console.error(`Error: con NODE_ENV=production los datos de demostración solo se cargan con contraseñas privadas (las del repositorio son públicas). Define ${malas.join(', ')} con 10 caracteres o más, distintas de las de demostración.`); process.exit(1); }
+  }
   if (demo) { require('./seed')(db); require('./seed').estudiantes(db); }
   else if (!db.prepare('SELECT COUNT(*) n FROM users').get().n) console.log('Aviso: la base no tiene usuarios. Para probar con datos de demostración: npm run demo. Para crear la cuenta de la secretaría: npm run crear-usuario (ver docs).');
   app.listen(PORT, () => console.log(`SAE en ${BASE}`));

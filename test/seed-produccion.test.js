@@ -11,7 +11,7 @@ test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 // Arranca server.js con una base nueva; devuelve lo que imprimió, el código de salida (si terminó solo) y la base ya cerrada.
 function arrancar(args = [], env = {}) {
   const DB_FILE = path.join(dir, `b${++n}.db`);
-  const e = { ...process.env, DB_FILE, PORT: '0', SESSION_SECRET: 'x'.repeat(40), ...env }; for (const k of ['SEED_DEMO', 'NODE_ENV']) if (!(k in env)) delete e[k];
+  const e = { ...process.env, DB_FILE, PORT: '0', SESSION_SECRET: 'x'.repeat(40), ...env }; for (const k of ['SEED_DEMO', 'NODE_ENV', 'DEMO_PASS_SECRETARIA', 'DEMO_PASS_DOCENTE', 'DEMO_PASS_ESTUDIANTE']) if (!(k in env)) delete e[k];
   return new Promise(ok => {
     const p = spawn(process.execPath, [...NODE, 'server.js', ...args], { cwd: RAIZ, env: e });
     let out = '', err = '', listo = false;
@@ -22,6 +22,7 @@ function arrancar(args = [], env = {}) {
     const t = setTimeout(() => { p.kill(); }, 20000);
   });
 }
+const hashes = f => { const db = new DatabaseSync(f); try { return Object.fromEntries(db.prepare('SELECT matricula, pass_hash FROM users').all().map(u => [u.matricula, u.pass_hash])); } finally { db.close(); } };
 const usuarios = f => { const db = new DatabaseSync(f); try { return db.prepare('SELECT matricula, rol FROM users ORDER BY id').all(); } finally { db.close(); } };
 
 test('arranque normal: la base queda SIN usuarios (nada de contraseñas conocidas) y avisa cómo seguir', async () => {
@@ -48,6 +49,34 @@ test('en producción los datos de demostración se rechazan y el servidor no arr
     assert.deepEqual(usuarios(r.DB_FILE), [], 'no se creó ningún usuario');
     assert.ok(!/SAE en/.test(r.out), 'no llegó a escuchar');
   }
+});
+
+const PRIVADAS = { DEMO_PASS_SECRETARIA: 'clave-secretaria-privada', DEMO_PASS_DOCENTE: 'clave-docente-privada', DEMO_PASS_ESTUDIANTE: 'clave-estudiante-privada' };
+
+test('demostración en línea: en producción carga los datos con contraseñas privadas, que no se imprimen; las públicas ya no entran', async () => {
+  const r = await arrancar([], { NODE_ENV: 'production', SEED_DEMO: '1', ...PRIVADAS });
+  assert.match(r.out, /SAE en/); const h = hashes(r.DB_FILE);
+  for (const [m, clave, publica] of [['SEC001', PRIVADAS.DEMO_PASS_SECRETARIA, 'Secretaria2026'], ['DOC002', PRIVADAS.DEMO_PASS_DOCENTE, 'Docente2026'], ['24105425', PRIVADAS.DEMO_PASS_ESTUDIANTE, 'Estudiante2026']]) {
+    assert.ok(bcrypt.compareSync(clave, h[m]), m + ' entra con la privada'); assert.ok(!bcrypt.compareSync(publica, h[m]), m + ' ya no entra con la pública');
+  }
+  for (const v of Object.values(PRIVADAS)) assert.ok(!(r.out + r.err).includes(v), 'la consola no muestra ' + v);
+  assert.match(r.out, /DEMO_PASS_DOCENTE/);
+});
+
+test('demostración en línea: si falta una contraseña privada, es corta o es la pública, no arranca y dice cuál', async () => {
+  const casos = [[{}, /DEMO_PASS_SECRETARIA, DEMO_PASS_DOCENTE, DEMO_PASS_ESTUDIANTE/], [{ ...PRIVADAS, DEMO_PASS_DOCENTE: '' }, /DEMO_PASS_DOCENTE/],
+    [{ ...PRIVADAS, DEMO_PASS_ESTUDIANTE: 'corta' }, /DEMO_PASS_ESTUDIANTE/], [{ ...PRIVADAS, DEMO_PASS_SECRETARIA: 'Secretaria2026' }, /DEMO_PASS_SECRETARIA/],
+    [{ ...PRIVADAS, DEMO_PASS_DOCENTE: 'Estudiante2026' }, /DEMO_PASS_DOCENTE/]];
+  for (const [env, msj] of casos) {
+    const r = await arrancar([], { NODE_ENV: 'production', SEED_DEMO: '1', ...env });
+    assert.equal(r.code, 1, JSON.stringify(env)); assert.match(r.err, msj); assert.deepEqual(usuarios(r.DB_FILE), []); assert.ok(!/SAE en/.test(r.out));
+  }
+});
+
+test('fuera de producción las contraseñas privadas también se usan si están definidas', async () => {
+  const r = await arrancar(['--demo'], PRIVADAS); const h = hashes(r.DB_FILE);
+  assert.ok(bcrypt.compareSync(PRIVADAS.DEMO_PASS_SECRETARIA, h.SEC001)); assert.ok(!/Secretaria2026/.test(r.out));
+  const r2 = await arrancar(['--demo']); assert.match(r2.out, /Secretaria2026/); assert.match(r2.out, /Estudiante2026/);
 });
 
 test('producción normal (sin demo) arranca y no crea usuarios', async () => {
