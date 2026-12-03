@@ -16,15 +16,17 @@ Requiere Node.js 22.5 o superior. `npm start` a secas arranca con la base **vac�
 ## Datos de demostración (`npm run demo`)
 Solo para probar en desarrollo. Solo se cargan si la base **no tiene usuarios**: si ya los tiene, `npm run demo` no cambia nada (para empezar de cero, borra `data/sae.db` o usa otra base con `DB_FILE`). Crea **4 cuentas listas para entrar**, **3 matrículas por registrar** y **70 horarios libres**:
 
-| Qué | Cuántos | Datos |
-|---|---|---|
-| Secretaría | 1 cuenta | `SEC001` · contraseña `Secretaria2026` |
-| Docentes | 3 cuentas | `DOC001` (Dr. Héctor Salazar), `DOC002` (Mtra. Patricia Lugo), `DOC003` (Dr. Ramón Villaseñor) · contraseña `Docente2026` |
-| Estudiantes con cuenta | 3 cuentas | `24105425` (Valeria Gómez Ibarra), `23104118` (Luis Fernando Castañeda Ruiz), `25100733` (Karen Itzel Morales Díaz) · contraseña `Estudiante2026`. Se agregan también a una base de demostración que ya existía |
-| Estudiantes | 3 matrículas en el padrón, **sin cuenta** | `24100001`, `24100002`, `24100003`: se crean con «Soy estudiante y no tengo cuenta». Sin SMTP, el código de verificación sale en la consola del servidor |
-| Horarios | 70 libres | Los próximos 14 días, de lunes a viernes: 20 de `DOC001`, 30 de `DOC002` y 20 de `DOC003` |
+| Qué | Cuántos |
+|---|---|
+| Secretaría | 1 cuenta |
+| Docentes | 3 cuentas |
+| Estudiantes con cuenta | 3 cuentas (se agregan también a una base de demostración que ya existía) |
+| Estudiantes sin cuenta | 3 matrículas en el padrón, para probar «Soy estudiante y no tengo cuenta» (sin SMTP, el código de verificación sale en la consola del servidor) |
+| Horarios | 70 libres: los próximos 14 días, de lunes a viernes: 20 de `DOC001`, 30 de `DOC002` y 20 de `DOC003` |
 
-Las contraseñas de demostración son públicas: el servidor se niega a cargar estos datos con `NODE_ENV=production`, y no se aceptan como contraseña de cuentas reales.
+Al arrancar, la consola del servidor muestra las matrículas de las cuentas y con qué contraseña entran en tu computadora. Esas contraseñas son de prueba y están en el código, así que no sirven en línea: el servidor no las acepta con `NODE_ENV=production`.
+
+**Demostración en línea:** con `NODE_ENV=production` y `SEED_DEMO=1`, el servidor solo carga estos datos si las contraseñas son privadas. Defínelas en `DEMO_PASS_SECRETARIA`, `DEMO_PASS_DOCENTE` y `DEMO_PASS_ESTUDIANTE`, con 10 caracteres o más cada una. Esas contraseñas se comparten solo dentro del equipo; no las escribas en el repositorio. Ver la [guía de instalación](docs/CONSTRUCCION_E_INSTALACION.md#demostración-en-línea).
 
 ## Documentación
 - [Tesis: por qué existe SAE y qué necesidad atiende](docs/TESIS_SAE.md)

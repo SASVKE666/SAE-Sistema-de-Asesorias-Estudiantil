@@ -1,5 +1,5 @@
 // Las cuentas de estudiante de demostración (seed.js → estudiantes) entran con Estudiante2026, no se duplican,
-// se agregan a una base de demostración que ya existía y el README las nombra.
+// y se agregan a una base de demostración que ya existía.
 process.env.DB_FILE = ':memory:'; delete process.env.NODE_ENV;
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const app = require('../server'), seed = require('../seed'); seed(app.db);
@@ -12,9 +12,8 @@ test('crea 3 cuentas de estudiante con matrícula válida, en el padrón, y no l
     assert.ok(esMatriculaEstudiante(m), m);
     assert.equal(db.prepare("SELECT rol FROM users WHERE matricula=?").get(m).rol, 'estudiante');
     assert.equal(db.prepare('SELECT nombre FROM padron WHERE matricula=?').get(m).nombre, n);
-    assert.ok(readme.includes('`' + m + '`') && readme.includes(n), 'el README nombra ' + m);
   }
-  assert.ok(readme.includes('`Estudiante2026`'));
+  assert.ok(!readme.includes('Estudiante2026'), 'el README no publica la contraseña');
 });
 
 test('las cuentas entran con Estudiante2026 y ven el catálogo de docentes', async () => {

@@ -79,12 +79,7 @@ SQLite (data/sae.db)  +  notificaciones (SMTP o bitácora)
 5. Inicia con datos de demostración: `npm run demo` → abre http://localhost:3000. (`npm start` a secas arranca con la base **vacía**, sin usuarios: es lo que se usa en producción.)
 6. Verifica con las pruebas: `npm test` (todas deben pasar).
 
-**Cuentas de demostración** (solo existen con `npm run demo`; tienen contraseñas conocidas, por eso **nunca** se cargan con `NODE_ENV=production`: el servidor se niega a arrancar):
-| Rol | Usuario | Contraseña |
-|---|---|---|
-| Estudiante | Se registra con matrícula `24100001`, `24100002` o `24100003` | La que elija |
-| Docente | `DOC001`, `DOC002`, `DOC003` | `Docente2026` |
-| Secretaría | `SEC001` | `Secretaria2026` |
+**Cuentas de demostración:** solo existen con `npm run demo`. Al arrancar, la consola muestra sus matrículas y la contraseña de prueba con la que entran en tu computadora (está en `seed.js`, por eso es pública). Los estudiantes de la demostración también pueden registrarse con las matrículas `24100001`, `24100002` o `24100003`.
 
 ## 3. Variables de entorno
 | Variable | Para qué | Por defecto |
@@ -100,6 +95,19 @@ SQLite (data/sae.db)  +  notificaciones (SMTP o bitácora)
 | `RECORDATORIO_HORAS` | Horas de anticipación del correo recordatorio de cada asesoría confirmada (24 por defecto; máximo 168). `0` desactiva los recordatorios; un valor inválido vuelve a 24. |
 | `MAX_ASESORIAS_ACTIVAS` | Máximo de asesorías activas por estudiante (pendientes o confirmadas cuyo horario aún no llega); evita que una cuenta acapare los horarios de un docente. Las canceladas, las realizadas y las que ya pasaron no cuentan | `2` |
 | `TRUST_PROXY` | Número de proxies de confianza delante de la app (ej. `1` con Nginx); necesario para que el límite de intentos vea la IP real | sin proxy: desactivado |
+
+## Demostración en línea
+Para mostrar el SAE en internet con datos de prueba (por ejemplo, en el plan gratuito de Render) sin exponer contraseñas:
+
+| Variable | Valor |
+|---|---|
+| `SEED_DEMO` | `1` |
+| `DEMO_PASS_SECRETARIA`, `DEMO_PASS_DOCENTE`, `DEMO_PASS_ESTUDIANTE` | Contraseñas privadas del equipo: 10 caracteres o más y distintas de las de prueba de `seed.js` |
+| `SESSION_SECRET` | Cadena aleatoria de 32 caracteres o más |
+| `BASE_URL` | La dirección pública (`https://...`), para que los QR apunten bien |
+| `TRUST_PROXY` | `1` (el servicio está detrás del proxy del proveedor) |
+
+Con `NODE_ENV=production` (Render la define sola en las apps de Node), si falta alguna de las tres contraseñas, es corta o es una de las públicas, el servidor no arranca y dice cuál falta. La consola nunca imprime las contraseñas privadas. Sin SMTP no llegan los códigos por correo, así que el registro de estudiantes nuevos no funciona en línea: la demostración se hace con las cuentas ya creadas. En el plan gratuito la base se borra cuando el servicio se reinicia o se duerme, y al arrancar se vuelven a cargar los datos de prueba.
 
 ## 4. Puesta en producción (resumen)
 1. Servidor con Node 22.5+ (VPS o hosting con Node). Dominio y **certificado SSL** (por ejemplo con Nginx + Let's Encrypt como proxy hacia el puerto 3000).
