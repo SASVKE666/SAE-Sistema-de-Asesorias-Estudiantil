@@ -4,6 +4,8 @@ const test = require('node:test'), assert = require('node:assert');
 const correo = require('../pruebas-ayuda/correo')();
 const app = require('../server'); require('../seed')(app.db);
 const db = app.db, AHORA = Date.UTC(2026, 10, 16, 15, 0);                       // lunes 2026-11-16 08:00 en Nayarit
+// La materia debe ser una de las del docente del horario: se toma la primera que imparte.
+const conMateria = b => ({ ...b, materia: db.prepare('SELECT d.materias m FROM horarios h JOIN docentes d ON d.id=h.docente_id WHERE h.id=?').get(Number(b.horario_id)).m.split(',')[0].trim() });
 let srv, base, desfase = 0, doc, doc2, sec, ana, beto;
 const cliente = () => { const c = { cookie: '' };
   c.call = async (url, method = 'GET', body, crudo) => { const r = await fetch(base + url, { method, headers: { 'Content-Type': 'application/json', cookie: c.cookie }, body: body && JSON.stringify(body) });
@@ -14,7 +16,7 @@ const horario = (docente, fecha, hora) => Number(db.prepare('INSERT INTO horario
 const fila = (docente, matricula, fecha, hora, estado, materia = 'Estadística') => Number(db.prepare('INSERT INTO asesorias(estudiante_id,docente_id,horario_id,materia,duda,estado) VALUES(?,?,?,?,?,?)').run(idUser(matricula), docente, horario(docente, fecha, hora), materia, 'Duda', estado).lastInsertRowid);
 const estado = id => db.prepare('SELECT estado FROM asesorias WHERE id=?').get(id).estado;
 // Reserva y confirma por la API una asesoría que es futura ahora; luego el reloj avanza `horas` y ya empezó.
-const confirmada = async (fecha, hora) => { const h = horario(idDoc('DOC001'), fecha, hora), r = await ana.call('/api/asesorias', 'POST', { horario_id: h, materia: 'Estadística', duda: 'Una duda' }); assert.equal(r.status, 200, JSON.stringify(r.json));
+const confirmada = async (fecha, hora) => { const h = horario(idDoc('DOC001'), fecha, hora), r = await ana.call('/api/asesorias', 'POST', conMateria({ horario_id: h, duda: 'Una duda' })); assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.equal((await doc.call('/api/asesorias/' + r.json.id, 'PATCH', { estado: 'confirmada' })).status, 200); return { id: r.json.id, h }; };
 const acceso = async (m, p) => { const c = cliente(); assert.equal((await c.call('/api/login', 'POST', { matricula: m, password: p })).status, 200); return c; };
 const alta = async (matricula, nombre, email) => { db.prepare('INSERT OR IGNORE INTO padron(matricula,nombre) VALUES(?,?)').run(matricula, nombre); const c = cliente(); await correo.registrar((u, b) => c.call(u, 'POST', b), { matricula, email, password: 'segura1234' }); return c; };
@@ -40,7 +42,7 @@ test('antes de la hora de inicio da 409, y llegada la hora ya se puede (justo a 
 });
 
 test('solo desde confirmada (no desde pendiente), solo el docente de esa asesoría y nunca el estudiante', async () => {
-  const h = horario(idDoc('DOC001'), '2026-11-16', '09:00'), p = await ana.call('/api/asesorias', 'POST', { horario_id: h, materia: 'Estadística', duda: 'D' }); desfase = 3600e3;
+  const h = horario(idDoc('DOC001'), '2026-11-16', '09:00'), p = await ana.call('/api/asesorias', 'POST', conMateria({ horario_id: h, duda: 'D' })); desfase = 3600e3;
   assert.equal((await doc.call('/api/asesorias/' + p.json.id, 'PATCH', { estado: 'inasistencia' })).status, 409, 'pendiente'); desfase = 0;
   const { id } = await confirmada('2026-11-16', '10:00'); desfase = 3 * 3600e3;
   assert.equal((await ana.call('/api/asesorias/' + id, 'PATCH', { estado: 'inasistencia' })).status, 400, 'el estudiante no puede declararse ausente');
@@ -52,7 +54,7 @@ test('la inasistencia sigue ocupando el horario: no se libera ni se puede borrar
   assert.equal((await lista()).empezo, false); desfase = 3600e3; assert.equal((await lista()).empezo, true);
   assert.equal((await doc.call('/api/asesorias/' + id, 'PATCH', { estado: 'inasistencia' })).status, 200);
   assert.equal(db.prepare('SELECT libre FROM horarios WHERE id=?').get(h).libre, 0); assert.equal((await doc.call('/api/horarios/' + h, 'DELETE')).status, 409);
-  assert.equal((await ana.call('/api/asesorias', 'POST', { horario_id: h, materia: 'Estadística', duda: 'D' })).status >= 400, true, 'nadie más puede reservarlo');
+  assert.equal((await ana.call('/api/asesorias', 'POST', conMateria({ horario_id: h, duda: 'D' }))).status >= 400, true, 'nadie más puede reservarlo');
 });
 
 test('el reporte cuenta por categoría, calcula la tasa y separa «sin cerrar» de «próximas»', async () => {

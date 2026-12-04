@@ -10,8 +10,10 @@ const call = async (url, method = 'GET', body) => {
   return { status: r.status, json: await r.json() };
 };
 const db = app.db, DOC = 1;
+// La materia debe ser una de las del docente del horario: se toma la primera que imparte.
+const conMateria = b => ({ ...b, materia: db.prepare('SELECT d.materias m FROM horarios h JOIN docentes d ON d.id=h.docente_id WHERE h.id=?').get(Number(b.horario_id)).m.split(',')[0].trim() });
 const horario = (fecha, hora) => { db.prepare('INSERT OR IGNORE INTO horarios(docente_id,fecha,hora) VALUES(?,?,?)').run(DOC, fecha, hora); return db.prepare('SELECT id FROM horarios WHERE docente_id=? AND fecha=? AND hora=?').get(DOC, fecha, hora).id; };
-const reservar = id => call('/api/asesorias', 'POST', { horario_id: id, materia: 'Estadística', duda: 'Duda de prueba' });
+const reservar = id => call('/api/asesorias', 'POST', conMateria({ horario_id: id, duda: 'Duda de prueba' }));
 const libre = id => db.prepare('SELECT libre FROM horarios WHERE id=?').get(id).libre;
 const lista = async () => (await call(`/api/docentes/${DOC}/horarios`)).json.map(h => `${h.fecha} ${h.hora}`);
 // Mazatlán/Nayarit es UTC-7 todo el año: 2026-11-13T20:00Z = 13:00 locales del 13 de noviembre.

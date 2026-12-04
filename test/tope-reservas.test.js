@@ -4,6 +4,8 @@ const test = require('node:test'), assert = require('node:assert');
 const correo = require('../pruebas-ayuda/correo')();
 const app = require('../server'); require('../seed')(app.db);
 let srv, base; const db = app.db;
+// La materia debe ser una de las del docente del horario: se toma la primera que imparte.
+const conMateria = b => ({ ...b, materia: db.prepare('SELECT d.materias m FROM horarios h JOIN docentes d ON d.id=h.docente_id WHERE h.id=?').get(Number(b.horario_id)).m.split(',')[0].trim() });
 const cliente = () => {                                                         // cada cliente guarda su propia cookie de sesión
   const c = { cookie: '' };
   c.call = async (url, method = 'GET', body) => {
@@ -11,7 +13,7 @@ const cliente = () => {                                                         
     const k = r.headers.get('set-cookie'); if (k) c.cookie = k.split(';')[0];
     return { status: r.status, json: await r.json() };
   };
-  c.reservar = id => c.call('/api/asesorias', 'POST', { horario_id: id, materia: 'Estadística', duda: 'Duda de prueba' });
+  c.reservar = id => c.call('/api/asesorias', 'POST', conMateria({ horario_id: id, duda: 'Duda de prueba' }));
   return c;
 };
 const estudiante = async (matricula) => { const c = cliente(); await correo.registrar((url, b) => c.call(url, 'POST', b), { matricula, email: matricula + '@uan.edu.mx', password: 'segura1234' }); return c; };

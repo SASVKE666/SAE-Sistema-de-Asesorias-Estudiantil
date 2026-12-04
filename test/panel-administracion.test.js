@@ -5,6 +5,8 @@ const { spawnSync } = require('node:child_process'), fs = require('node:fs'), os
 const correo = require('../pruebas-ayuda/correo')();
 const app = require('../server'); require('../seed')(app.db);
 const db = app.db;
+// La materia debe ser una de las del docente del horario: se toma la primera que imparte.
+const conMateria = b => ({ ...b, materia: db.prepare('SELECT d.materias m FROM horarios h JOIN docentes d ON d.id=h.docente_id WHERE h.id=?').get(Number(b.horario_id)).m.split(',')[0].trim() });
 let srv, base, sec, ana, doc;
 const cliente = () => { const c = { cookie: '' };
   c.call = async (url, method = 'GET', body) => { const r = await fetch(base + url, { method, headers: { 'Content-Type': 'application/json', cookie: c.cookie }, body: body && JSON.stringify(body) });
@@ -80,7 +82,7 @@ test('editar docente: cambia solo lo enviado, valida y deja bitácora únicament
 test('desactivar docente: no entra, su sesión muere, sale del catálogo, nadie le agenda y reactivarlo lo restaura todo', async () => {
   const id = idDoc('DOC003'), url = '/api/admin/docentes/' + id; db.prepare('DELETE FROM horarios WHERE docente_id=?').run(id);
   const hid = Number(db.prepare("INSERT INTO horarios(docente_id,fecha,hora) VALUES(?,'2099-01-05','10:00')").run(id).lastInsertRowid), hid2 = Number(db.prepare("INSERT INTO horarios(docente_id,fecha,hora) VALUES(?,'2099-01-05','11:00')").run(id).lastInsertRowid);
-  const d3 = await acceso('DOC003', 'Docente2026'); const res = await ana.call('/api/asesorias', 'POST', { horario_id: hid, materia: 'Estadística', duda: 'D' }); assert.equal(res.status, 200);
+  const d3 = await acceso('DOC003', 'Docente2026'); const res = await ana.call('/api/asesorias', 'POST', conMateria({ horario_id: hid, duda: 'D' })); assert.equal(res.status, 200);
   assert.equal((await d3.call('/api/asesorias/' + res.json.id, 'PATCH', { estado: 'confirmada' })).status, 200);
   const lista = async () => (await sec.call('/api/admin/docentes')).json.find(d => d.id === id); assert.equal((await lista()).abiertas, 1); assert.equal((await lista()).libres, 1);
   assert.equal((await sec.call(url, 'PATCH', { activo: false })).status, 200); assert.equal((await lista()).activo, 0);
@@ -89,12 +91,12 @@ test('desactivar docente: no entra, su sesión muere, sale del catálogo, nadie 
   assert.equal((await cliente().entrar('DOC003', 'mala-contraseña')).status, 401, 'con contraseña incorrecta no se revela que existe');
   assert.ok(!(await ana.call('/api/docentes')).json.some(d => d.id === id), 'fuera del catálogo'); assert.ok(!(await ana.call('/api/docentes?q=Estad')).json.some(d => d.id === id));
   assert.equal((await ana.call('/api/docentes/' + id)).status, 404); assert.deepEqual((await ana.call(`/api/docentes/${id}/horarios`)).json, []);
-  const b = await ana.call('/api/asesorias', 'POST', { horario_id: hid2, materia: 'Estadística', duda: 'D' }); assert.equal(b.status, 409); assert.match(b.json.error, /no está disponible/); assert.equal(db.prepare('SELECT libre FROM horarios WHERE id=?').get(hid2).libre, 1, 'el horario no se gasta');
+  const b = await ana.call('/api/asesorias', 'POST', conMateria({ horario_id: hid2, duda: 'D' })); assert.equal(b.status, 409); assert.match(b.json.error, /no está disponible/); assert.equal(db.prepare('SELECT libre FROM horarios WHERE id=?').get(hid2).libre, 1, 'el horario no se gasta');
   assert.ok(!(await sec.call('/api/qr/docentes')).json.some(d => d.id === id), 'ni en los QR');
   assert.equal(db.prepare('SELECT estado FROM asesorias WHERE id=?').get(res.json.id).estado, 'confirmada', 'sus asesorías abiertas se conservan');
   assert.equal((await sec.call(url, 'PATCH', { activo: true })).status, 200);
   assert.equal((await cliente().entrar('DOC003', 'Docente2026')).status, 200); assert.ok((await ana.call('/api/docentes')).json.some(d => d.id === id)); assert.equal((await ana.call('/api/docentes/' + id)).status, 200);
-  assert.equal((await ana.call('/api/asesorias', 'POST', { horario_id: hid2, materia: 'Estadística', duda: 'D' })).status, 200);
+  assert.equal((await ana.call('/api/asesorias', 'POST', conMateria({ horario_id: hid2, duda: 'D' }))).status, 200);
   assert.deepEqual(actividad().filter(a => /DOC003/.test(a.detalle)).map(a => a.detalle.split(': ')[1]), ['desactivado', 'reactivado']);
   assert.equal(actividad().length > 0 && (await sec.call(url, 'PATCH', { activo: true })).status, 200); assert.equal(actividad().filter(a => /DOC003/.test(a.detalle)).length, 2, 'reactivar a quien ya está activo no deja registro');
 });
