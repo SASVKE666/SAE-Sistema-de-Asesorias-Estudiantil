@@ -249,6 +249,7 @@ app.get('/api/docentes/:id/horarios', auth(), (req, res) => {
 
 // Tope de asesorías ACTIVAS por estudiante (pendientes o confirmadas cuyo horario aún no llega): evita que una cuenta acapare los horarios de un docente.
 // Se puede ajustar con MAX_ASESORIAS_ACTIVAS; un valor inválido vuelve a 2. Las canceladas, las realizadas y las que ya pasaron no cuentan.
+const listaMaterias = txt => String(txt || '').split(',').map(m => m.trim().replace(/\s+/g, ' ')).filter(Boolean);
 const maxActivas = () => { const n = parseInt(process.env.MAX_ASESORIAS_ACTIVAS, 10); return n >= 1 ? n : 2; };
 const activas = estudianteId => one(`SELECT COUNT(*) n FROM asesorias a JOIN horarios h ON h.id=a.horario_id
   WHERE a.estudiante_id=? AND a.estado IN ('pendiente','confirmada') AND ${futuro('h')}`, estudianteId, ...paramsFuturo()).n;
@@ -258,14 +259,18 @@ app.post('/api/asesorias', auth('estudiante'), async (req, res) => {
   const h = one('SELECT * FROM horarios WHERE id=?', horario_id);
   if (!h) return res.status(404).json({ error: 'Horario inexistente.' });
   if (yaPaso(h.fecha, h.hora)) return res.status(400).json({ error: 'Ese horario ya pasó. Elige otro.' });
-  if (!one('SELECT 1 FROM docentes d JOIN users u ON u.id=d.user_id WHERE d.id=? AND u.activo=1', h.docente_id)) return res.status(409).json({ error: 'Ese docente no está disponible por ahora. Elige a otro.' });   // antes de reservarlo: no consume el horario
+  const doc = one('SELECT d.materias FROM docentes d JOIN users u ON u.id=d.user_id WHERE d.id=? AND u.activo=1', h.docente_id);
+  if (!doc) return res.status(409).json({ error: 'Ese docente no está disponible por ahora. Elige a otro.' });   // antes de reservarlo: no consume el horario
+  // La materia debe ser una de las que imparte ese docente (se guarda con su escritura oficial, sin importar mayúsculas ni espacios).
+  const materiaOficial = listaMaterias(doc.materias).find(m => m.toLocaleLowerCase('es') === materia.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es'));
+  if (!materiaOficial) return res.status(400).json({ error: `Ese docente no imparte «${materia.trim().slice(0, 60)}». Elige una de sus materias: ${listaMaterias(doc.materias).join(', ')}.` });
   // Revisión del tope + reserva ocurren en el mismo turno síncrono (sin await entre medias), así que dos solicitudes simultáneas no lo rebasan.
   const max = maxActivas();
   if (activas(req.user.id) >= max) return res.status(409).json({ error: `Ya tienes ${max} ${max === 1 ? 'asesoría activa' : 'asesorías activas'}. Cancela una o espera a que se realice para pedir otra.` });
   // Validación de disponibilidad atómica: solo se reserva si sigue libre
   const r = run('UPDATE horarios SET libre=0 WHERE id=? AND libre=1', horario_id);
   if (!r.changes) return res.status(409).json({ error: 'Ese horario ya fue ocupado. Elige otro.' });
-  const a = run('INSERT INTO asesorias(estudiante_id,docente_id,horario_id,materia,duda) VALUES(?,?,?,?,?)', req.user.id, h.docente_id, h.id, materia.trim().slice(0, 120), duda.trim().slice(0, 1000));
+  const a = run('INSERT INTO asesorias(estudiante_id,docente_id,horario_id,materia,duda) VALUES(?,?,?,?,?)', req.user.id, h.docente_id, h.id, materiaOficial.slice(0, 120), duda.trim().slice(0, 1000));
   const d = detalle(Number(a.lastInsertRowid));
   const txt = `Asesoría #${d.id} de ${d.materia}\nFecha: ${d.fecha} ${d.hora}\nEstudiante: ${d.est_nombre}\nDocente: ${d.doc_nombre}\nDuda: ${d.duda}\nEstado: pendiente de confirmación del docente.`;
   await notificar(d.id, [d.est_email, d.doc_email, ...secretarias()], `SAE · Solicitud de asesoría #${d.id}`, txt);
@@ -307,6 +312,10 @@ const horaValida = h => typeof h === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.tes
 const fechaValida = f => { if (typeof f !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(f)) return false; const [a, m, d] = f.split('-').map(Number), t = new Date(Date.UTC(a, m - 1, d)); return t.getUTCFullYear() === a && t.getUTCMonth() === m - 1 && t.getUTCDate() === d; };
 const sumarDias = (f, n) => new Date(Date.parse(f + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const diaSemana = f => new Date(f + 'T00:00:00Z').getUTCDay() || 7;                  // 1 = lunes … 7 = domingo
+// Horario de la escuela: las asesorías se dan de 07:00 a 20:00. Un horario suelto empieza a más tardar a las 19:30 (no tiene duración propia;
+// así cabe una asesoría de 30 min antes del cierre) y una serie debe empezar y terminar dentro de ese horario.
+const ABRE = '07:00', CIERRA = '20:00', ULTIMO_SUELTO = '19:30';
+const fueraDeHorario = (inicio, fin) => aMin(inicio) < aMin(ABRE) || aMin(fin) > aMin(CIERRA);
 const MAX_DIAS_SERIE = 120, MAX_HORARIOS_SERIE = 1000, DURACIONES = [15, 20, 30, 40, 45, 60, 90, 120];
 const docenteDe = u => one('SELECT id FROM docentes WHERE user_id=?', u.id);
 const viva = horarioId => !!one("SELECT 1 FROM asesorias WHERE horario_id=? AND estado IN ('pendiente','confirmada','realizada','inasistencia')", horarioId);
@@ -322,6 +331,7 @@ function retirarHorario(id) { if (one('SELECT 1 FROM asesorias WHERE horario_id=
 app.post('/api/horarios', auth('docente'), (req, res) => {
   const { fecha, hora } = req.body || {}; const d = docenteDe(req.user);
   if (!fechaValida(fecha) || !horaValida(hora)) return res.status(400).json({ error: 'Fecha u hora inválida.' });
+  if (fueraDeHorario(hora, hora) || aMin(hora) > aMin(ULTIMO_SUELTO)) return res.status(400).json({ error: `Las asesorías son en horario de la escuela: el horario debe empezar entre las ${ABRE} y las ${ULTIMO_SUELTO}.` });
   if (yaPaso(fecha, hora)) return res.status(400).json({ error: 'Esa fecha y hora ya pasaron.' });
   const r = ponerHorario(d.id, fecha, hora);
   if (r === 'existe') return res.status(409).json({ error: 'Ya registraste ese horario.' });
@@ -343,6 +353,7 @@ app.post('/api/series', auth('docente'), (req, res) => {
   const { dias, inicio, fin, duracion, desde, hasta } = req.body || {}, d = docenteDe(req.user), mal = m => res.status(400).json({ error: m });
   if (!Array.isArray(dias) || !dias.length || dias.length > 7 || new Set(dias).size !== dias.length || !dias.every(x => Number.isInteger(x) && x >= 1 && x <= 7)) return mal('Elige al menos un día de la semana.');
   if (!horaValida(inicio) || !horaValida(fin) || aMin(inicio) >= aMin(fin)) return mal('Revisa las horas: la de inicio debe ser anterior a la de fin.');
+  if (fueraDeHorario(inicio, fin)) return mal(`Las asesorías son en horario de la escuela, de ${ABRE} a ${CIERRA}: ajusta las horas de inicio y de fin.`);
   if (!DURACIONES.includes(duracion)) return mal('La duración de cada asesoría debe ser de ' + DURACIONES.join(', ') + ' minutos.');
   if (!fechaValida(desde) || !fechaValida(hasta) || desde > hasta) return mal('Revisa las fechas: la inicial debe ser anterior o igual a la final.');
   if (hasta < ahoraLocal().fecha) return mal('La fecha final ya pasó.');

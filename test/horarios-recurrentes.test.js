@@ -4,6 +4,8 @@ const test = require('node:test'), assert = require('node:assert');
 const correo = require('../pruebas-ayuda/correo')();
 const app = require('../server'); require('../seed')(app.db);
 const db = app.db, AHORA = Date.UTC(2026, 10, 16, 15, 0);                 // lunes 2026-11-16, 08:00 en Nayarit (UTC-7)
+// La materia debe ser una de las del docente del horario: se toma la primera que imparte.
+const conMateria = b => ({ ...b, materia: db.prepare('SELECT d.materias m FROM horarios h JOIN docentes d ON d.id=h.docente_id WHERE h.id=?').get(Number(b.horario_id)).m.split(',')[0].trim() });
 let srv, base;
 const cliente = () => { const c = { cookie: '' };
   c.call = async (url, method = 'GET', body) => { const r = await fetch(base + url, { method, headers: { 'Content-Type': 'application/json', cookie: c.cookie }, body: body && JSON.stringify(body) });
@@ -47,7 +49,7 @@ test('los bloques que ya pasaron (hoy, antes de ahora) se omiten y se cuentan', 
 
 test('repetir la misma serie no duplica nada; un horario con asesoría no se toca', async () => {
   await doc1.call('/api/series', 'POST', SERIE); const h = db.prepare("SELECT id FROM horarios WHERE fecha='2026-11-18' AND hora='10:00'").get().id;
-  assert.equal((await ana.call('/api/asesorias', 'POST', { horario_id: h, materia: 'Estadística', duda: 'Una duda' })).status, 200);
+  assert.equal((await ana.call('/api/asesorias', 'POST', conMateria({ horario_id: h, duda: 'Una duda' }))).status, 200);
   const otra = await doc1.call('/api/series', 'POST', SERIE); assert.deepEqual([otra.json.creados, otra.json.yaExistian, otra.json.ocupados], [0, 9, 1]);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM horarios').get().n, 10); assert.equal(db.prepare('SELECT libre FROM horarios WHERE id=?').get(h).libre, 0);
 });
@@ -74,20 +76,20 @@ test('quitar un horario: libre sin historia se borra; con asesorías canceladas 
   await doc1.call('/api/series', 'POST', { ...SERIE, dias: [1], hasta: '2026-11-16' });                          // 16/11 10:00 y 11:00
   const [a, b] = db.prepare('SELECT id FROM horarios ORDER BY hora').all().map(x => x.id);
   assert.equal((await doc1.call('/api/horarios/' + a, 'DELETE')).status, 200); assert.equal(db.prepare('SELECT COUNT(*) n FROM horarios WHERE id=?').get(a).n, 0, 'sin historia: se borra');
-  const asesoria = (await ana.call('/api/asesorias', 'POST', { horario_id: b, materia: 'Estadística', duda: 'Una duda' })).json.id;
+  const asesoria = (await ana.call('/api/asesorias', 'POST', conMateria({ horario_id: b, duda: 'Una duda' }))).json.id;
   assert.equal((await doc1.call('/api/horarios/' + b, 'DELETE')).status, 409, 'con asesoría viva no');
   assert.equal((await ana.call('/api/asesorias/' + asesoria, 'PATCH', { estado: 'cancelada' })).status, 200);
   assert.equal((await doc1.call('/api/horarios/' + b, 'DELETE')).status, 200);
   assert.equal(db.prepare('SELECT libre FROM horarios WHERE id=?').get(b).libre, 0, 'con historial: se conserva fuera de uso'); assert.equal(db.prepare('SELECT estado FROM asesorias WHERE id=?').get(asesoria).estado, 'cancelada');
   assert.equal((await ana.call(`/api/docentes/${doc1.id}/horarios`)).json.length, 0, 'los estudiantes no lo ven'); assert.equal((await doc1.call('/api/mis-horarios')).json.length, 0, 'ni el docente en su lista');
-  assert.equal((await ana.call('/api/asesorias', 'POST', { horario_id: b, materia: 'Estadística', duda: 'Otra duda' })).status, 409, 'y nadie puede reservarlo');
+  assert.equal((await ana.call('/api/asesorias', 'POST', conMateria({ horario_id: b, duda: 'Otra duda' }))).status, 409, 'y nadie puede reservarlo');
   assert.equal((await doc1.call('/api/horarios', 'POST', { fecha: '2026-11-16', hora: '11:00' })).status, 200, 'si lo vuelve a agregar, se reactiva'); assert.equal((await doc1.call('/api/mis-horarios')).json.length, 1);
   assert.equal((await doc1.call('/api/horarios/99999', 'DELETE')).status, 404);
 });
 
 test('quitar una serie retira sus horarios libres futuros y conserva los que ya tienen asesoría', async () => {
   const s = (await doc1.call('/api/series', 'POST', SERIE)).json.serie_id; const h = db.prepare("SELECT id FROM horarios WHERE fecha='2026-11-23' AND hora='10:00'").get().id;
-  await ana.call('/api/asesorias', 'POST', { horario_id: h, materia: 'Estadística', duda: 'Una duda' });
+  await ana.call('/api/asesorias', 'POST', conMateria({ horario_id: h, duda: 'Una duda' }));
   const ant = (await doc1.call('/api/series')).json[0]; assert.deepEqual([ant.libres, ant.reservados, ant.dias], [9, 1, [1, 3]]);
   const r = await doc1.call('/api/series/' + s, 'DELETE'); assert.deepEqual([r.status, r.json.quitados, r.json.conservados], [200, 9, 1]);
   assert.deepEqual(lista(doc1.id), ['2026-11-23 10:00']); assert.equal(filas(doc1.id)[0].serie_id, null, 'queda como horario suelto'); assert.equal((await doc1.call('/api/series')).json.length, 0);
@@ -97,7 +99,7 @@ test('quitar una serie retira sus horarios libres futuros y conserva los que ya 
 test('"mis horarios" muestra solo los próximos, libres o reservados, con su estado', async () => {
   db.prepare("INSERT INTO horarios(docente_id,fecha,hora) VALUES(?,'2026-11-10','10:00'),(?,'2026-11-16','08:00'),(?,'2026-11-20','10:00'),(?,'2026-11-21','10:00')").run(doc1.id, doc1.id, doc1.id, doc1.id);
   db.prepare("INSERT INTO horarios(docente_id,fecha,hora,libre) VALUES(?,'2026-11-22','10:00',0)").run(doc1.id);                       // retirado
-  const h = db.prepare("SELECT id FROM horarios WHERE fecha='2026-11-21'").get().id; await ana.call('/api/asesorias', 'POST', { horario_id: h, materia: 'Estadística', duda: 'Una duda' });
+  const h = db.prepare("SELECT id FROM horarios WHERE fecha='2026-11-21'").get().id; await ana.call('/api/asesorias', 'POST', conMateria({ horario_id: h, duda: 'Una duda' }));
   const l = (await doc1.call('/api/mis-horarios')).json; assert.deepEqual(l.map(x => [x.fecha, x.libre, x.estado]), [['2026-11-20', 1, null], ['2026-11-21', 0, 'pendiente']]);
 });
 

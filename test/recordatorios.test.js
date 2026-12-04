@@ -5,6 +5,8 @@ const { spawn, spawnSync } = require('node:child_process'), fs = require('node:f
 const correo = require('../pruebas-ayuda/correo')();
 const app = require('../server'); require('../seed')(app.db);
 const db = app.db, AHORA = Date.UTC(2026, 10, 16, 15, 0);                       // lunes 2026-11-16 08:00 en Nayarit (UTC-7)
+// La materia debe ser una de las del docente del horario: se toma la primera que imparte.
+const conMateria = b => ({ ...b, materia: db.prepare('SELECT d.materias m FROM horarios h JOIN docentes d ON d.id=h.docente_id WHERE h.id=?').get(Number(b.horario_id)).m.split(',')[0].trim() });
 let srv, base, desfase = 0, doc, ana;
 const cliente = () => { const c = { cookie: '' };
   c.call = async (url, method = 'GET', body) => { const r = await fetch(base + url, { method, headers: { 'Content-Type': 'application/json', cookie: c.cookie }, body: body && JSON.stringify(body) });
@@ -12,7 +14,7 @@ const cliente = () => { const c = { cookie: '' };
 const docId = db.prepare("SELECT d.id FROM docentes d JOIN users u ON u.id=d.user_id WHERE u.matricula='DOC001'").get().id;
 const horario = (fecha, hora) => db.prepare('INSERT INTO horarios(docente_id,fecha,hora) VALUES(?,?,?)').run(docId, fecha, hora).lastInsertRowid;
 // Reserva (API) y confirma (API) una asesoría en esa fecha y hora; devuelve su id.
-const confirmada = async (fecha, hora) => { const r = await ana.call('/api/asesorias', 'POST', { horario_id: Number(horario(fecha, hora)), materia: 'Estadística', duda: 'Una duda' }); assert.equal(r.status, 200, JSON.stringify(r.json));
+const confirmada = async (fecha, hora) => { const r = await ana.call('/api/asesorias', 'POST', conMateria({ horario_id: Number(horario(fecha, hora)), duda: 'Una duda' })); assert.equal(r.status, 200, JSON.stringify(r.json));
   assert.equal((await doc.call('/api/asesorias/' + r.json.id, 'PATCH', { estado: 'confirmada' })).status, 200); return r.json.id; };
 const flag = id => db.prepare('SELECT recordatorio FROM asesorias WHERE id=?').get(id).recordatorio;
 const recordatorios = () => correo.enviados.filter(m => /Recordatorio/.test(m.subject));
@@ -28,7 +30,7 @@ test('se envía al estudiante y al docente cuando falta menos de 24 h, con los d
   desfase = 2 * 3600e3;                                                            // ahora son las 10:00: faltan 23 h
   assert.equal(await app.revisarRecordatorios(), 1); const m = recordatorios(), emailDoc = db.prepare("SELECT email FROM users WHERE matricula='DOC001'").get().email;
   assert.deepEqual(m.map(x => x.to).sort(), ['ana@uan.edu.mx', emailDoc].sort());
-  for (const x of m) { assert.match(x.text, /2026-11-17 a las 09:00/); assert.match(x.text, /Estadística/); assert.match(x.text, /Ana Lucía Torres/); assert.match(x.text, /cancélala en el sistema/); assert.match(x.text, /#mis/); }
+  for (const x of m) { assert.match(x.text, /2026-11-17 a las 09:00/); assert.match(x.text, /Microeconomía/); assert.match(x.text, /Ana Lucía Torres/); assert.match(x.text, /cancélala en el sistema/); assert.match(x.text, /#mis/); }
   assert.equal(flag(id), 1); assert.equal(await app.revisarRecordatorios(), 0, 'no se repite'); assert.equal(recordatorios().length, 2);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM notificaciones WHERE asunto LIKE '%Recordatorio%'").get().n, 2, 'queda en la bitácora');
 });
@@ -50,7 +52,7 @@ test('confirmar justo 24 h antes ya cuenta como dentro de la ventana (no se mand
 });
 
 test('solo las CONFIRMADAS y futuras: pendientes, canceladas, realizadas, con inasistencia y pasadas no reciben', async () => {
-  const mk = async (hora, estado) => { const r = await ana.call('/api/asesorias', 'POST', { horario_id: Number(horario('2026-11-17', hora)), materia: 'Estadística', duda: 'Una duda' }); if (estado !== 'pendiente') db.prepare('UPDATE asesorias SET estado=? WHERE id=?').run(estado, r.json.id); return r.json.id; };
+  const mk = async (hora, estado) => { const r = await ana.call('/api/asesorias', 'POST', conMateria({ horario_id: Number(horario('2026-11-17', hora)), duda: 'Una duda' })); if (estado !== 'pendiente') db.prepare('UPDATE asesorias SET estado=? WHERE id=?').run(estado, r.json.id); return r.json.id; };
   await mk('10:00', 'pendiente'); await mk('10:30', 'cancelada'); await mk('11:00', 'realizada'); await mk('11:30', 'inasistencia');
   const pasada = Number(horario('2026-11-16', '07:00')); db.prepare("INSERT INTO asesorias(estudiante_id,docente_id,horario_id,materia,duda,estado) VALUES((SELECT id FROM users WHERE matricula='24100001'),?,?,'X','Y','confirmada')").run(docId, pasada);
   const empieza = Number(horario('2026-11-16', '08:00')); db.prepare("INSERT INTO asesorias(estudiante_id,docente_id,horario_id,materia,duda,estado) VALUES((SELECT id FROM users WHERE matricula='24100001'),?,?,'X','Y','confirmada')").run(docId, empieza);

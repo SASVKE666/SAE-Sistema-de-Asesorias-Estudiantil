@@ -25,7 +25,7 @@ test('flujo: registro, agendar, doble reserva, confirmar, cancelar', async () =>
   const hs = (await call('est', `/api/docentes/${docs[0].id}/horarios`)).json;
   const r1 = await call('est', '/api/asesorias', 'POST', { horario_id: hs[0].id, materia: 'Estadística', duda: 'Intervalos de confianza' });
   assert.equal(r1.status, 200);
-  assert.equal((await call('est', '/api/asesorias', 'POST', { horario_id: hs[0].id, materia: 'x', duda: 'y' })).status, 409, 'no debe permitir doble reserva');
+  assert.equal((await call('est', '/api/asesorias', 'POST', { horario_id: hs[0].id, materia: 'Estadística', duda: 'y' })).status, 409, 'no debe permitir doble reserva');
   await call('doc', '/api/login', 'POST', { matricula: 'DOC003', password: 'Docente2026' });
   assert.equal((await call('doc', `/api/asesorias/${r1.json.id}`, 'PATCH', { estado: 'confirmada' })).status, 200);
   assert.equal((await call('est', `/api/asesorias/${r1.json.id}`, 'PATCH', { estado: 'confirmada' })).status, 400, 'el estudiante no confirma');

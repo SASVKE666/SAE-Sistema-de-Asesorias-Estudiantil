@@ -4,10 +4,12 @@ const test = require('node:test'), assert = require('node:assert');
 const correo = require('../pruebas-ayuda/correo')();
 const app = require('../server'); require('../seed')(app.db);
 const db = app.db; let srv, base;
+// La materia debe ser una de las del docente del horario: se toma la primera que imparte.
+const conMateria = b => ({ ...b, materia: db.prepare('SELECT d.materias m FROM horarios h JOIN docentes d ON d.id=h.docente_id WHERE h.id=?').get(Number(b.horario_id)).m.split(',')[0].trim() });
 const cliente = () => { const c = { cookie: '' };
   c.call = async (url, method = 'GET', body) => { const r = await fetch(base + url, { method, headers: { 'Content-Type': 'application/json', cookie: c.cookie }, body: body && JSON.stringify(body) });
     const k = r.headers.get('set-cookie'); if (k) c.cookie = k.split(';')[0]; return { status: r.status, json: await r.json() }; };
-  c.reservar = h => c.call('/api/asesorias', 'POST', { horario_id: h, materia: 'Estadística', duda: 'Duda de prueba' });
+  c.reservar = h => c.call('/api/asesorias', 'POST', conMateria({ horario_id: h, duda: 'Duda de prueba' }));
   c.estado = (id, estado) => c.call('/api/asesorias/' + id, 'PATCH', { estado });
   return c; };
 const memo = {}, una = (k, f) => memo[k] ||= f();                                  // cada persona se registra / entra una sola vez para todo el archivo
